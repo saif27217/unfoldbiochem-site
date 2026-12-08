@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UnfoldBiochem — Healthcare Workflow Automation for Clinics &amp; Diagnostic Centres</title>
+<meta name="description" content="Healthcare technology, workflow automation &amp; digital solutions for clinics and diagnostic centres.">
+<meta property="og:title" content="UnfoldBiochem — Fix what slows your clinic down">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#E24A1B">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23141210'/%3E%3Ctext x='32' y='45' font-family='Arial Black,Arial,sans-serif' font-size='38' font-weight='900' fill='%23E24A1B' text-anchor='middle'%3EU%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4F1E9; --ink:#141210; --ink-soft:#4E4A44; --ink-faint:#8A857C;
+  --signal:#E24A1B; --line:#141210;
+  --sans:"Archivo",system-ui,sans-serif;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+a{color:inherit}
+::selection{background:var(--signal);color:var(--paper)}
+:focus-visible{outline:3px solid var(--signal);outline-offset:3px}
+img,svg{display:block}
+
+/* ---------- nav ---------- */
+nav{position:sticky;top:0;z-index:50;background:var(--paper);border-bottom:2.5px solid var(--ink);transition:box-shadow .25s}
+nav.scrolled{box-shadow:0 6px 0 -2px rgba(20,18,16,.18)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;height:66px;gap:20px}
+.wordmark{font-weight:900;font-size:1.15rem;letter-spacing:-.02em;text-transform:uppercase;text-decoration:none;display:flex;align-items:center;gap:10px}
+.wordmark .sq{width:14px;height:14px;background:var(--signal);display:inline-block}
+.nav-links{display:flex;gap:24px;align-items:center}
+.nav-links a{text-decoration:none;font-size:.85rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;position:relative;padding:4px 0}
+.nav-links a:not(.btn)::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:2.5px;background:var(--signal);transform:scaleX(0);transform-origin:left;transition:transform .22s var(--ease)}
+.nav-links a:not(.btn):hover::after{transform:scaleX(1)}
+@media(max-width:860px){.nav-links a:not(.btn){display:none}}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 26px;font-weight:800;font-size:.9rem;text-transform:uppercase;letter-spacing:.05em;text-decoration:none;border:2.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;position:relative;overflow:hidden;transition:color .25s var(--ease)}
+.btn::before{content:"";position:absolute;inset:0;background:var(--ink);transform:translateY(101%);transition:transform .3s var(--ease);z-index:0}
+.btn:hover::before{transform:translateY(0)}
+.btn:hover{color:var(--paper)}
+.btn>*{position:relative;z-index:1}
+.btn svg{transition:transform .25s var(--ease)}
+.btn:hover svg{transform:translateX(5px)}
+.btn-signal{background:var(--signal);border-color:var(--signal);color:var(--paper)}
+.btn-signal::before{background:var(--ink)}
+.btn-signal:hover{color:var(--paper);border-color:var(--ink)}
+
+/* ---------- reveal (clip wipe) ---------- */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .55s var(--ease),transform .55s var(--ease)}
+.reveal.in{opacity:1;transform:none}
+.hero-line{display:block;overflow:hidden}
+.hero-line>span{display:block;transform:translateY(110%);transition:transform .8s var(--ease)}
+.hero-line.in>span{transform:none}
+
+/* ---------- hero ---------- */
+.hero{padding:72px 0 56px;border-bottom:2.5px solid var(--ink);position:relative}
+.hero-meta{display:flex;justify-content:space-between;gap:16px;font-size:.8rem;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-soft);margin-bottom:44px;flex-wrap:wrap}
+.hero-meta .tag{color:var(--signal)}
+.hero h1{font-weight:900;text-transform:uppercase;letter-spacing:-.025em;line-height:.94;font-size:clamp(3rem,9.5vw,8.2rem)}
+.hero h1 .sig{color:var(--signal)}
+.hero-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:48px;align-items:end;margin-top:52px}
+@media(max-width:860px){.hero-grid{grid-template-columns:1fr}}
+.hero-grid .lede{font-size:1.05rem;color:var(--ink-soft);max-width:46ch;border-left:4px solid var(--signal);padding-left:20px}
+.hero-cta{display:flex;gap:14px;flex-wrap:wrap;margin-top:26px}
+
+/* ---------- marquee ---------- */
+.marquee{background:var(--signal);color:var(--paper);border-bottom:2.5px solid var(--ink);overflow:hidden;padding:13px 0;white-space:nowrap}
+.marquee-track{display:inline-flex;gap:0;animation:scroll 26s linear infinite;will-change:transform}
+.marquee span{font-weight:800;text-transform:uppercase;letter-spacing:.12em;font-size:.85rem;padding:0 18px}
+.marquee .sep{opacity:.6}
+@keyframes scroll{to{transform:translateX(-50%)}}
+
+/* ---------- sections ---------- */
+section{padding:88px 0}
+.sec-head{display:flex;align-items:baseline;gap:22px;margin-bottom:52px;flex-wrap:wrap}
+.sec-idx{font-weight:900;font-size:.9rem;color:var(--signal);letter-spacing:.08em}
+.sec-title{font-weight:900;text-transform:uppercase;letter-spacing:-.02em;line-height:1;font-size:clamp(2rem,5vw,3.6rem)}
+.sec-sub{color:var(--ink-soft);max-width:56ch;margin-top:14px;font-size:1rem}
+
+/* ---------- self-check ---------- */
+.selfcheck{border-bottom:2.5px solid var(--ink)}
+.sc-grid{display:grid;grid-template-columns:1fr 1.3fr;gap:56px}
+@media(max-width:880px){.sc-grid{grid-template-columns:1fr}}
+.sc-left h3{font-weight:900;text-transform:uppercase;font-size:clamp(1.6rem,3vw,2.3rem);line-height:1.02;letter-spacing:-.01em;margin-bottom:16px}
+.sc-left p{color:var(--ink-soft);max-width:38ch}
+.sc-count{margin-top:30px;display:flex;align-items:baseline;gap:12px}
+.sc-count b{font-weight:900;font-size:clamp(3.4rem,7vw,5.4rem);line-height:1;color:var(--signal);font-variant-numeric:tabular-nums}
+.sc-count span{font-weight:700;text-transform:uppercase;font-size:.8rem;letter-spacing:.1em;color:var(--ink-soft)}
+.statement{display:flex;gap:16px;align-items:flex-start;width:100%;text-align:left;background:none;border:none;border-bottom:2px solid var(--ink);padding:16px 2px;font:inherit;font-size:.98rem;font-weight:500;color:var(--ink);cursor:pointer;transition:padding-left .25s var(--ease),background .2s}
+.statement:hover{padding-left:10px;background:rgba(226,74,27,.06)}
+.box{flex:0 0 22px;height:22px;border:2.5px solid var(--ink);margin-top:2px;position:relative;transition:all .2s var(--ease)}
+.box::after{content:"";position:absolute;left:6px;top:1px;width:6px;height:12px;border:solid var(--paper);border-width:0 3px 3px 0;transform:rotate(45deg) scale(0);transition:transform .22s var(--ease)}
+.statement[aria-pressed="true"] .box{background:var(--signal);border-color:var(--signal);transform:scale(1.06)}
+.statement[aria-pressed="true"] .box::after{transform:rotate(45deg) scale(1)}
+.result{margin-top:22px;border:2.5px solid var(--ink);background:var(--ink);color:var(--paper);padding:0 22px;display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s var(--ease),padding .45s}
+.result>div{overflow:hidden}
+.result.show{grid-template-rows:1fr;padding:22px}
+.result p{font-size:.95rem;margin-bottom:16px;color:rgba(244,241,233,.9)}
+.result .fine{font-size:.78rem;color:var(--ink-faint);margin:14px 0 0}
+.result .btn{border-color:var(--paper);color:var(--paper)}
+.result .btn::before{background:var(--signal)}
+.result .btn:hover{color:var(--paper);border-color:var(--signal)}
+
+/* ---------- services (full-bleed rows) ---------- */
+.rows{border-top:2.5px solid var(--ink)}
+.row{display:grid;grid-template-columns:70px 1fr 300px 60px;gap:24px;align-items:center;padding:30px 8px;border-bottom:2.5px solid var(--ink);text-decoration:none;position:relative;transition:background .25s var(--ease),color .25s}
+.row:hover{background:var(--ink);color:var(--paper)}
+.row:hover .row-desc,.row:hover .row-umb{color:rgba(244,241,233,.75)}
+.row:hover .row-ic{border-color:var(--signal);background:var(--signal);color:var(--paper)}
+.row-idx{font-weight:900;font-size:1.1rem;color:var(--signal)}
+.row h3{font-weight:800;text-transform:uppercase;font-size:clamp(1.15rem,2.4vw,1.7rem);letter-spacing:-.01em;line-height:1.05}
+.row-umb{display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--ink-faint);margin-top:6px;transition:color .25s}
+.row-desc{font-size:.9rem;color:var(--ink-soft);transition:color .25s}
+.row-ic{width:52px;height:52px;border:2.5px solid var(--ink);display:grid;place-items:center;transition:all .25s var(--ease);justify-self:end}
+.row-ic svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:880px){.row{grid-template-columns:44px 1fr 52px;grid-template-areas:"idx title ic" "idx desc ic";row-gap:8px}
+  .row-idx{grid-area:idx}.row h3{grid-area:title}.row-desc{grid-area:desc}.row-ic{grid-area:ic}}
+
+/* ---------- approach ---------- */
+.approach{background:var(--ink);color:var(--paper)}
+.approach .sec-title{color:var(--paper)}
+.approach .sec-sub{color:rgba(244,241,233,.65)}
+.statement-big{border-top:2px solid rgba(244,241,233,.25);padding:34px 0;display:grid;grid-template-columns:90px 1fr;gap:24px;align-items:start}
+.statement-big:last-child{border-bottom:2px solid rgba(244,241,233,.25)}
+.statement-big .n{font-weight:900;color:var(--signal);font-size:1rem;letter-spacing:.08em;padding-top:6px}
+.statement-big h3{font-weight:900;text-transform:uppercase;font-size:clamp(1.4rem,3.4vw,2.4rem);line-height:1.02;letter-spacing:-.015em;margin-bottom:12px}
+.statement-big p{color:rgba(244,241,233,.72);max-width:64ch;font-size:.98rem}
+.statement-big p em{color:var(--paper);font-style:normal;border-bottom:2px solid var(--signal)}
+
+/* ---------- journey ---------- */
+.journey{border-bottom:2.5px solid var(--ink)}
+.jgrid{display:grid;grid-template-columns:repeat(5,1fr);border-top:2.5px solid var(--ink);border-left:2.5px solid var(--ink)}
+@media(max-width:980px){.jgrid{grid-template-columns:1fr;border-left:none}.jcell{border-right:none !important;border-bottom:2.5px solid var(--ink)}}
+.jcell{border-right:2.5px solid var(--ink);padding:26px 20px 30px;position:relative;transition:background .25s;min-height:230px;display:flex;flex-direction:column}
+.jcell:hover{background:rgba(226,74,27,.07)}
+.jcell .big{font-weight:900;font-size:clamp(3rem,6vw,4.6rem);line-height:1;color:transparent;-webkit-text-stroke:2px var(--ink);transition:all .3s var(--ease)}
+.jcell:hover .big{color:var(--signal);-webkit-text-stroke:2px var(--signal);transform:translateX(4px)}
+.jcell h3{font-weight:800;text-transform:uppercase;font-size:1rem;letter-spacing:.02em;margin:18px 0 8px}
+.jcell .mind{font-size:.86rem;color:var(--ink-soft);font-weight:500}
+.jcell .hint{margin-top:auto;padding-top:14px;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--signal)}
+.jnote{margin-top:34px;font-size:1rem;color:var(--ink-soft);max-width:70ch}
+.jnote b{color:var(--ink);background:linear-gradient(transparent 62%,rgba(226,74,27,.35) 62%)}
+
+/* ---------- evidence ---------- */
+.evidence{background:var(--paper)}
+.evgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:2.5px solid var(--ink)}
+@media(max-width:880px){.evgrid{grid-template-columns:1fr}}
+.evcell{border-right:2.5px solid var(--ink);padding:28px 24px;display:flex;flex-direction:column;gap:12px}
+.evcell:last-child{border-right:none}
+@media(max-width:880px){.evcell{border-right:none;border-bottom:2.5px solid var(--ink)}}
+.evtag{align-self:flex-start;font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.1em;padding:5px 10px;border:2px solid var(--ink)}
+.evtag.pub{background:var(--ink);color:var(--paper)}
+.evtag.pilot{background:var(--signal);border-color:var(--signal);color:var(--paper)}
+.evcell h3{font-weight:800;text-transform:uppercase;font-size:1.05rem;letter-spacing:-.01em}
+.evcell p{font-size:.86rem;color:var(--ink-soft);flex:1}
+.evcell a{font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;text-decoration:none;display:inline-flex;gap:8px;align-items:center;color:var(--signal)}
+.evcell a:hover{text-decoration:underline}
+.evnote{margin-top:30px;font-size:.86rem;color:var(--ink-faint)}
+
+/* ---------- faq ---------- */
+.faq{border-top:2.5px solid var(--ink)}
+details{border-bottom:2.5px solid var(--ink)}
+summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:20px;padding:24px 6px;font-weight:800;text-transform:uppercase;font-size:clamp(.95rem,2vw,1.25rem);letter-spacing:-.01em;transition:background .2s,padding-left .25s var(--ease)}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:rgba(226,74,27,.07);padding-left:14px}
+.qidx{font-size:.75rem;font-weight:900;color:var(--signal);letter-spacing:.08em;min-width:34px}
+.plus{margin-left:auto;flex:0 0 30px;height:30px;position:relative}
+.plus::before,.plus::after{content:"";position:absolute;background:var(--ink);left:50%;top:50%;transition:transform .3s var(--ease),background .2s}
+.plus::before{width:18px;height:2.5px;transform:translate(-50%,-50%)}
+.plus::after{width:2.5px;height:18px;transform:translate(-50%,-50%)}
+details[open] .plus::after{transform:translate(-50%,-50%) rotate(90deg) scaleX(0)}
+details[open] summary{background:var(--ink);color:var(--paper);padding-left:14px}
+details[open] .plus::before,details[open] .plus::after{background:var(--signal)}
+.faq-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s var(--ease)}
+details[open] .faq-body{grid-template-rows:1fr}
+.faq-body>div{overflow:hidden}
+.faq-body p{padding:22px 56px 26px;color:var(--ink-soft);font-size:.96rem;max-width:80ch}
+.faq-note{margin-top:30px;font-size:.86rem;color:var(--ink-faint)}
+
+/* ---------- CTA ---------- */
+.cta{background:var(--signal);color:var(--paper);border-top:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);padding:96px 0;text-align:center;position:relative;overflow:hidden}
+.cta h2{font-weight:900;text-transform:uppercase;font-size:clamp(2.4rem,7vw,5.6rem);line-height:.96;letter-spacing:-.025em;max-width:16ch;margin:0 auto 26px}
+.cta p{max-width:60ch;margin:0 auto 36px;color:rgba(244,241,233,.92);font-size:1.02rem}
+.cta .btn{border-color:var(--paper);color:var(--paper)}
+.cta .btn::before{background:var(--ink)}
+.cta .btn:hover{border-color:var(--ink);color:var(--paper)}
+.cta-mail{display:block;margin-top:22px;font-size:.85rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:rgba(244,241,233,.8)}
+
+/* ---------- footer ---------- */
+footer{background:var(--ink);color:var(--paper);padding:64px 0 0}
+.foot-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:40px;padding-bottom:56px}
+@media(max-width:760px){.foot-grid{grid-template-columns:1fr}}
+footer h4{font-size:.72rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:16px}
+footer p,footer li{font-size:.9rem;color:rgba(244,241,233,.75)}
+footer ul{list-style:none}
+footer li{margin-bottom:10px}
+footer a{text-decoration:none}
+footer a:hover{color:var(--signal)}
+.soon{opacity:.5;cursor:not-allowed}
+.foot-word{font-weight:900;text-transform:uppercase;letter-spacing:-.03em;line-height:.85;font-size:clamp(3.4rem,13.5vw,11rem);color:transparent;-webkit-text-stroke:1.5px rgba(244,241,233,.4);text-align:center;padding:20px 0 34px;user-select:none;transition:-webkit-text-stroke-color .4s}
+.foot-word:hover{-webkit-text-stroke-color:var(--signal)}
+.foot-bottom{border-top:1px solid rgba(244,241,233,.2);padding:20px 0 26px;font-size:.74rem;color:var(--ink-faint);max-width:90ch}
+
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+  .reveal{opacity:1;transform:none}
+  .hero-line>span{transform:none}
+  .marquee-track{animation:none}
+}
+</style>
+</head>
+<body>
+
+<nav id="nav" aria-label="Main">
+  <div class="wrap nav-in">
+    <a class="wordmark" href="#top"><span class="sq" aria-hidden="true"></span>UnfoldBiochem</a>
+    <div class="nav-links">
+      <a href="#services">Services</a>
+      <a href="#approach">Approach</a>
+      <a href="#journey">Journey</a>
+      <a href="#faq">FAQ</a>
+      <a class="btn btn-signal" href="mailto:support@unfoldbiochem.com"><span>Talk to us</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+  </div>
+</nav>
+
+<main id="top">
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-meta">
+      <span>For clinics <span class="tag">&amp;</span> diagnostic centres</span>
+      <span>Hyderabad · India</span>
+    </div>
+    <h1 aria-label="Fix what slows your clinic down.">
+      <span class="hero-line"><span>Fix what</span></span>
+      <span class="hero-line"><span class="sig">slows your</span></span>
+      <span class="hero-line"><span>clinic down.</span></span>
+    </h1>
+    <div class="hero-grid">
+      <p class="lede reveal">Healthcare Technology, Workflow Automation &amp; Digital Solutions — starting with a conversation about how your clinic currently operates.</p>
+      <div class="reveal">
+        <div class="hero-cta">
+          <a class="btn btn-signal" href="mailto:support@unfoldbiochem.com"><span>Start a conversation</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <a class="btn" href="#selfcheck"><span>5-minute check</span></a>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track" id="mq">
+    <span>Workflow automation</span><span class="sep">◆</span><span>Knowledge assistants</span><span class="sep">◆</span><span>Patient enquiry automation</span><span class="sep">◆</span><span>Selected custom software</span><span class="sep">◆</span>
+  </div>
+</div>
+
+<!-- SELF-CHECK -->
+<section class="selfcheck" id="selfcheck" aria-labelledby="sc-title">
+  <div class="wrap sc-grid">
+    <div class="sc-left">
+      <div class="sec-idx reveal">01 / Noticing</div>
+      <h3 id="sc-title" class="reveal">Is there a problem worth solving?</h3>
+      <p class="reveal">Tick any statement that sounds familiar. If you tick two or more, it may be worth a closer look.</p>
+      <div class="sc-count reveal" aria-live="polite"><b id="count">0</b><span>/ 7 ticked</span></div>
+    </div>
+    <div>
+      <div id="statements" role="group" aria-label="Workflow self-check statements"></div>
+      <div class="result" id="result" role="status">
+        <div>
+          <p id="result-msg"></p>
+          <a class="btn" id="result-cta" href="mailto:support@unfoldbiochem.com?subject=Workflow%20self-check"><span>Talk it through</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <p class="fine">This is a conversation starter, not an assessment.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services" aria-labelledby="svc-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-idx reveal">02 / Services</span>
+      <div>
+        <h2 class="sec-title reveal" id="svc-title">What we do</h2>
+        <p class="sec-sub reveal">Through UnfoldWorkflows and UnfoldCommunication — selected services; we begin with the problem, and the service follows.</p>
+      </div>
+    </div>
+    <div class="rows">
+      <a class="row reveal" href="#faq">
+        <span class="row-idx">S/01</span>
+        <div><h3>Healthcare workflow automation</h3><span class="row-umb">UnfoldWorkflows</span></div>
+        <p class="row-desc">For processes that are repetitive, difficult to monitor, time-consuming or prone to errors.</p>
+        <span class="row-ic"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></svg></span>
+      </a>
+      <a class="row reveal" href="#faq">
+        <span class="row-idx">S/02</span>
+        <div><h3>Patient enquiry automation</h3><span class="row-umb">UnfoldCommunication</span></div>
+        <p class="row-desc">Faster acknowledgements, reminders, enquiry tracking and staff follow-ups — a human handles final booking.</p>
+        <span class="row-ic"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M9.5 11.5h.01M13 11.5h.01M16 11.5h.01" stroke-width="2.6"/></svg></span>
+      </a>
+      <a class="row reveal" href="#faq">
+        <span class="row-idx">S/03</span>
+        <div><h3>Knowledge assistants</h3><span class="row-umb">UnfoldWorkflows</span></div>
+        <p class="row-desc">Understanding varied messages and searching large document collections — in selected situations.</p>
+        <span class="row-ic"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 18.5V5.5M9 7.5h6M9 11h4"/><path d="M17.5 14.5l.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9z" stroke-width="1.5"/></svg></span>
+      </a>
+      <a class="row reveal" href="#faq">
+        <span class="row-idx">S/04</span>
+        <div><h3>Selected custom software</h3><span class="row-umb">Custom development</span></div>
+        <p class="row-desc">Sometimes the answer is an existing tool, better configuration, integration or custom development.</p>
+        <span class="row-ic"><svg viewBox="0 0 24 24"><path d="m8.5 8.5-4 3.5 4 3.5M15.5 8.5l4 3.5-4 3.5M13.2 5.5l-2.4 13"/></svg></span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- APPROACH -->
+<section class="approach" id="approach" aria-labelledby="app-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-idx reveal">03 / Approach</span>
+      <div>
+        <h2 class="sec-title reveal" id="app-title">Honest by design</h2>
+        <p class="sec-sub reveal">Four commitments that shape every engagement.</p>
+      </div>
+    </div>
+    <div class="statement-big reveal"><span class="n">A/01</span><div>
+      <h3>Workflow first, software second</h3>
+      <p><em>"We begin by understanding your existing workflow and the problem you want to solve."</em> Replacing existing software should not be the first assumption.</p>
+    </div></div>
+    <div class="statement-big reveal"><span class="n">A/02</span><div>
+      <h3>Usually, no system replacement</h3>
+      <p><em>"We first assess whether your current systems can be configured, connected or improved."</em> Feasibility is confirmed before any solution is proposed.</p>
+    </div></div>
+    <div class="statement-big reveal"><span class="n">A/03</span><div>
+      <h3>AI only where it helps</h3>
+      <p><em>"Not every problem needs AI."</em> Many workflows improve with simple automation, notifications, forms and integrations.</p>
+    </div></div>
+    <div class="statement-big reveal"><span class="n">A/04</span><div>
+      <h3>No blanket guarantees — we measure</h3>
+      <p><em>"No blanket outcome is guaranteed."</em> We establish a baseline where possible and evaluate the results after implementation.</p>
+    </div></div>
+  </div>
+</section>
+
+<!-- JOURNEY -->
+<section class="journey" id="journey" aria-labelledby="j-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-idx reveal">04 / Journey</span>
+      <div>
+        <h2 class="sec-title reveal" id="j-title">Wherever you are, there's a next step</h2>
+        <p class="sec-sub reveal">Five stages. You never need to know the technology before speaking with us.</p>
+      </div>
+    </div>
+    <div class="jgrid">
+      <div class="jcell reveal"><span class="big">1</span><h3>Noticing</h3><p class="mind">"I haven't identified a problem yet"</p><span class="hint">5-minute check</span></div>
+      <div class="jcell reveal"><span class="big">2</span><h3>Pinpointing</h3><p class="mind">"I know something isn't working well"</p><span class="hint">Describe one process</span></div>
+      <div class="jcell reveal"><span class="big">3</span><h3>Exploring</h3><p class="mind">"I'm exploring possible solutions"</p><span class="hint">Rank your problems</span></div>
+      <div class="jcell reveal"><span class="big">4</span><h3>Evaluating</h3><p class="mind">"I'm considering UnfoldBiochem"</p><span class="hint">First call &amp; demo</span></div>
+      <div class="jcell reveal"><span class="big">5</span><h3>Working together</h3><p class="mind">"I'm ready to proceed"</p><span class="hint">Kickoff checklist</span></div>
+    </div>
+    <p class="jnote reveal">Every engagement starts with a <b>free Workflow Snapshot</b> — a 10–15 minute conversation about how your clinic or diagnostic centre currently operates.</p>
+  </div>
+</section>
+
+<!-- EVIDENCE -->
+<section class="evidence" id="evidence" aria-labelledby="ev-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-idx reveal">05 / Evidence</span>
+      <div>
+        <h2 class="sec-title reveal" id="ev-title">What's real — and what kind of real</h2>
+        <p class="sec-sub reveal">We distinguish between published work, active pilots and free resources.</p>
+      </div>
+    </div>
+    <div class="evgrid">
+      <article class="evcell reveal">
+        <span class="evtag pub">Published pilot</span>
+        <h3>Google Sheets–based LIS</h3>
+        <p>"Laboratory information system using Google Sheets and Telegram: A pilot project in Gandhi Hospital." Implemented in a government hospital in Telangana. Evidence of this project only — not institutional endorsement.</p>
+        <a href="http://dx.doi.org/10.25259/SAJHS_29_2025" rel="noopener">Read the paper →</a>
+      </article>
+      <article class="evcell reveal">
+        <span class="evtag pilot">Active pilot · human-in-the-loop</span>
+        <h3>Patient enquiry automation</h3>
+        <p>Instagram DM automation for a doctor's personal practice. Helps identify appointment enquiries; a human handles availability and final booking. Not evidence of increased revenue yet.</p>
+        <a href="mailto:support@unfoldbiochem.com?subject=Demo%20request">See a demo on request →</a>
+      </article>
+      <article class="evcell reveal">
+        <span class="evtag">Free public resource</span>
+        <h3>BioGraphAI Library</h3>
+        <p>A public searchable directory of 3,000+ medical findings — free for anyone, no signup.</p>
+        <a href="https://biographai-library.unfoldbiochem.com/" rel="noopener">Open the library →</a>
+      </article>
+    </div>
+    <p class="evnote reveal">Other demonstrations — healthcare knowledge assistants, inventory management, polyclinic ERP — available on request.</p>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq" aria-labelledby="faq-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-idx reveal">06 / FAQ</span>
+      <div>
+        <h2 class="sec-title reveal" id="faq-title">Your questions, answered</h2>
+        <p class="sec-sub reveal">Straight answers — including the ones other vendors dodge.</p>
+      </div>
+    </div>
+    <div class="faq reveal" id="faq-list"></div>
+    <p class="faq-note reveal">Part of our phase-wise Client FAQ Guide — ask us for the full set.</p>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta" aria-labelledby="cta-title">
+  <div class="wrap">
+    <h2 id="cta-title" class="reveal">Let's understand your workflow</h2>
+    <p class="reveal">You don't need to know exactly what technology you need before speaking with us. We can start with a conversation about how your clinic or diagnostic centre currently operates, identify potential areas for improvement and discuss whether a practical solution makes sense.</p>
+    <a class="btn reveal" href="mailto:support@unfoldbiochem.com"><span>Write to us</span>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    <span class="cta-mail reveal">support@unfoldbiochem.com · Mon–Sat, 10 AM–6 PM IST</span>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <h4>UnfoldBiochem</h4>
+        <p style="max-width:36ch">Healthcare Technology, Workflow Automation &amp; Digital Solutions for clinics and diagnostic centres.</p>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <ul>
+          <li><a href="mailto:support@unfoldbiochem.com">support@unfoldbiochem.com</a></li>
+          <li>Mon–Sat, 10 AM–6 PM IST</li>
+          <li>Hyderabad, India</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Company</h4>
+        <ul>
+          <li><a href="#services">Services</a></li>
+          <li><a href="#approach">Approach</a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><span class="soon">Terms &amp; Privacy — coming soon</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-word" aria-hidden="true">UnfoldBiochem</div>
+    <p class="foot-bottom wrap" style="padding-left:0;padding-right:0">This website is for general information. The signed proposal, Statement of Work, applicable service policies and law govern the actual services and commitments. Support response target is within one business day; this is not a 24/7 support service.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var statements = [
+    "Our team follows up on the same things again and again.",
+    "Some patient enquiries go unanswered or are answered late.",
+    "We enter the same information into more than one place.",
+    "Patients or staff often wait for something that could move faster.",
+    "Someone has to check manually where a report, sample or request stands.",
+    "The same kinds of errors keep coming back.",
+    "Staff spend a large part of the day on routine tasks."
+  ];
+  var faqs = [
+    ["Do I need automation if my clinic or diagnostic centre is already running?",
+     "Not necessarily. Automation is worth considering when a process is repetitive, difficult to monitor, time-consuming or prone to errors. Sometimes, improving the existing process is enough."],
+    ["Do we need to replace our existing clinic software or LIS?",
+     "Usually, no. Replacing existing software should not be the first assumption. We first assess whether your current systems can be configured, connected or improved."],
+    ["Do we actually need AI, or would ordinary automation be enough?",
+     "Not every problem needs AI. Many workflows can be improved using simple automation, notifications, forms and integrations. AI is useful in selected situations, such as understanding varied messages or searching large document collections."],
+    ["Can I see a demonstration before making a decision?",
+     "Yes, where a relevant demonstration is available. It helps illustrate how a workflow could operate, although the final implementation may differ depending on your requirements."],
+    ["How much does a solution cost?",
+     "Pricing depends on the workflow, hosting, complexity, usage, integrations and support requirements. We provide a proposal after understanding the scope."],
+    ["How long does implementation take?",
+     "Timelines depend on the scope, approvals, system access, testing and data readiness. A project-specific timeline is provided in the proposal."],
+    ["Can you guarantee increased revenue or productivity?",
+     "No blanket outcome is guaranteed. We identify relevant performance measures where possible, establish a baseline and evaluate the results after implementation."],
+    ["Who owns our business and patient data?",
+     "You retain ownership of your business and patient data. Data access, processing, retention, export and deletion arrangements are documented. Custom software ownership or licensing is defined in the project agreement."]
+  ];
+
+  /* hero line reveal on load */
+  var lines = document.querySelectorAll(".hero-line");
+  requestAnimationFrame(function(){
+    lines.forEach(function(l, i){
+      l.style.transitionDelay = (0.08 + i * 0.12) + "s";
+      requestAnimationFrame(function(){ l.classList.add("in"); });
+    });
+  });
+
+  /* marquee: duplicate track for seamless loop */
+  var mq = document.getElementById("mq");
+  mq.innerHTML += mq.innerHTML;
+
+  /* self-check */
+  var box = document.getElementById("statements");
+  var countEl = document.getElementById("count");
+  var resultEl = document.getElementById("result");
+  var resultMsg = document.getElementById("result-msg");
+  var resultCta = document.getElementById("result-cta");
+  statements.forEach(function(text){
+    var b = document.createElement("button");
+    b.className = "statement";
+    b.type = "button";
+    b.setAttribute("aria-pressed", "false");
+    b.innerHTML = '<span class="box" aria-hidden="true"></span><span></span>';
+    b.lastChild.textContent = text;
+    b.addEventListener("click", function(){
+      var on = b.getAttribute("aria-pressed") === "true";
+      b.setAttribute("aria-pressed", String(!on));
+      var n = box.querySelectorAll('[aria-pressed="true"]').length;
+      countEl.textContent = n;
+      if (n >= 2) {
+        resultMsg.textContent = "You've ticked " + n + " of 7. When two or more sound familiar, it may be worth a closer look — a short conversation is the easiest way to find out.";
+        resultCta.href = "mailto:support@unfoldbiochem.com?subject=" + encodeURIComponent("Workflow self-check (" + n + "/7)");
+        resultEl.classList.add("show");
+      } else { resultEl.classList.remove("show"); }
+    });
+    box.appendChild(b);
+  });
+
+  /* FAQ */
+  var fl = document.getElementById("faq-list");
+  faqs.forEach(function(f, i){
+    var d = document.createElement("details");
+    d.innerHTML = '<summary><span class="qidx">Q' + String(i+1).padStart(2,"0") + '</span><span class="qtext"></span><span class="plus" aria-hidden="true"></span></summary><div class="faq-body"><div><p></p></div></div>';
+    d.querySelector(".qtext").textContent = f[0];
+    d.querySelector(".faq-body p").textContent = f[1];
+    fl.appendChild(d);
+  });
+
+  /* reveal */
+  var reveals = document.querySelectorAll(".reveal");
+  if (reduce || !("IntersectionObserver" in window)) {
+    reveals.forEach(function(el){ el.classList.add("in"); });
+  } else {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (!e.isIntersecting) return;
+        var el = e.target;
+        var sibs = el.parentElement ? Array.prototype.filter.call(el.parentElement.children, function(c){ return c.classList && c.classList.contains("reveal"); }) : [el];
+        el.style.transitionDelay = Math.max(0, sibs.indexOf(el)) * 70 + "ms";
+        el.classList.add("in");
+        io.unobserve(el);
+      });
+    }, { threshold: 0.1, rootMargin: "0px 0px -40px 0px" });
+    reveals.forEach(function(el){ io.observe(el); });
+  }
+
+  /* nav shadow */
+  var nav = document.getElementById("nav");
+  addEventListener("scroll", function(){ nav.classList.toggle("scrolled", scrollY > 8); }, { passive: true });
+})();
+</script>
+</body>
+</html>

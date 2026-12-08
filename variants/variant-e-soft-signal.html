@@ -111,26 +111,24 @@ section{padding:88px 0}
 
 /* ---------- services (full-bleed rows) ---------- */
 .rows{border-top:2.5px solid var(--ink)}
-.row{display:grid;grid-template-columns:70px 1fr 300px 60px;gap:24px;align-items:center;padding:30px 8px;border-bottom:2.5px solid var(--ink);text-decoration:none;position:relative;transition:background .25s var(--ease),color .25s}
+.row{display:grid;grid-template-columns:1fr 300px 60px;gap:24px;align-items:center;padding:30px 8px;border-bottom:2.5px solid var(--ink);text-decoration:none;position:relative;transition:background .25s var(--ease),color .25s}
 .row:hover{background:var(--ink);color:var(--paper)}
 .row:hover .row-desc,.row:hover .row-umb{color:rgba(233,228,214,.75)}
 .row:hover .row-ic{border-color:var(--signal);background:var(--signal);color:var(--paper)}
-.row-idx{font-weight:900;font-size:1.1rem;color:var(--signal)}
 .row h3{font-weight:800;text-transform:uppercase;font-size:clamp(1.15rem,2.4vw,1.7rem);letter-spacing:-.01em;line-height:1.05}
 .row-umb{display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--ink-faint);margin-top:6px;transition:color .25s}
 .row-desc{font-size:.9rem;color:var(--ink-soft);transition:color .25s}
 .row-ic{width:52px;height:52px;border:2.5px solid var(--ink);display:grid;place-items:center;transition:all .25s var(--ease);justify-self:end}
 .row-ic svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-@media(max-width:880px){.row{grid-template-columns:44px 1fr 52px;grid-template-areas:"idx title ic" "idx desc ic";row-gap:8px}
-  .row-idx{grid-area:idx}.row h3{grid-area:title}.row-desc{grid-area:desc}.row-ic{grid-area:ic}}
+@media(max-width:880px){.row{grid-template-columns:1fr 52px;grid-template-areas:"title ic" "desc ic";row-gap:8px}
+  .row h3{grid-area:title}.row-desc{grid-area:desc}.row-ic{grid-area:ic}}
 
 /* ---------- approach ---------- */
 .approach{background:var(--ink);color:var(--paper)}
 .approach .sec-title{color:var(--paper)}
 .approach .sec-sub{color:rgba(233,228,214,.65)}
-.statement-big{border-top:2px solid rgba(233,228,214,.25);padding:34px 0;display:grid;grid-template-columns:90px 1fr;gap:24px;align-items:start}
+.statement-big{border-top:2px solid rgba(233,228,214,.25);padding:34px 0;display:block}
 .statement-big:last-child{border-bottom:2px solid rgba(233,228,214,.25)}
-.statement-big .n{font-weight:900;color:var(--signal);font-size:1rem;letter-spacing:.08em;padding-top:6px}
 .statement-big h3{font-weight:900;text-transform:uppercase;font-size:clamp(1.4rem,3.4vw,2.4rem);line-height:1.02;letter-spacing:-.015em;margin-bottom:12px}
 .statement-big p{color:rgba(233,228,214,.72);max-width:64ch;font-size:.98rem}
 .statement-big p em{color:var(--paper);font-style:normal;border-bottom:2px solid var(--signal)}
@@ -171,7 +169,6 @@ details{border-bottom:2.5px solid var(--ink)}
 summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:20px;padding:24px 6px;font-weight:800;text-transform:uppercase;font-size:clamp(.95rem,2vw,1.25rem);letter-spacing:-.01em;transition:background .2s,padding-left .25s var(--ease)}
 summary::-webkit-details-marker{display:none}
 summary:hover{background:rgba(226,74,27,.08);padding-left:14px}
-.qidx{font-size:.75rem;font-weight:900;color:var(--signal);letter-spacing:.08em;min-width:34px}
 .plus{margin-left:auto;flex:0 0 30px;height:30px;position:relative}
 .plus::before,.plus::after{content:"";position:absolute;background:var(--ink);left:50%;top:50%;transition:transform .3s var(--ease),background .2s}
 .plus::before{width:18px;height:2.5px;transform:translate(-50%,-50%)}
@@ -205,7 +202,7 @@ footer li{margin-bottom:10px}
 footer a{text-decoration:none}
 footer a:hover{color:var(--signal)}
 .soon{opacity:.5;cursor:not-allowed}
-.foot-word{font-weight:900;text-transform:uppercase;letter-spacing:-.03em;line-height:.85;font-size:clamp(3.4rem,13.5vw,11rem);color:transparent;-webkit-text-stroke:1.5px rgba(233,228,214,.4);text-align:center;padding:20px 0 34px;user-select:none;transition:-webkit-text-stroke-color .4s}
+.foot-word{font-weight:900;text-transform:uppercase;letter-spacing:-.03em;line-height:1;font-size:clamp(1.9rem,9.8vw,8rem);color:transparent;-webkit-text-stroke:1.5px rgba(233,228,214,.4);text-align:center;padding:24px 0 40px;user-select:none;transition:-webkit-text-stroke-color .4s;white-space:nowrap}
 .foot-word:hover{-webkit-text-stroke-color:var(--signal)}
 .foot-bottom{border-top:1px solid rgba(233,228,214,.2);padding:20px 0 26px;font-size:.74rem;color:var(--ink-faint);max-width:90ch}
 
@@ -270,7 +267,7 @@ footer a:hover{color:var(--signal)}
 <section class="selfcheck" id="selfcheck" aria-labelledby="sc-title">
   <div class="wrap sc-grid">
     <div class="sc-left">
-      <div class="sec-idx reveal">01 / Noticing</div>
+      <div class="sec-idx reveal">Self-check</div>
       <h3 id="sc-title" class="reveal">Is there a problem worth solving?</h3>
       <p class="reveal">Tick any statement that sounds familiar. Two or more may be worth a closer look.</p>
       <div class="sc-count reveal" aria-live="polite"><b id="count">0</b><span>/ 5 ticked</span></div>
@@ -293,37 +290,33 @@ footer a:hover{color:var(--signal)}
 <section id="services" aria-labelledby="svc-title">
   <div class="wrap">
     <div class="sec-head">
-      <span class="sec-idx reveal">02 / Services</span>
+      <span class="sec-idx reveal">Services</span>
       <div>
         <h2 class="sec-title reveal" id="svc-title">What we do</h2>
         <p class="sec-sub reveal">Selected services — we begin with the problem, and the service follows.</p>
       </div>
     </div>
     <div class="rows">
-      <a class="row reveal" href="#faq">
-        <span class="row-idx">S/01</span>
+      <div class="row reveal">
         <div><h3>Healthcare workflow automation</h3><span class="row-umb">UnfoldWorkflows</span></div>
         <p class="row-desc">For repetitive, hard-to-monitor, error-prone processes. Sometimes improving what exists is enough.</p>
         <span class="row-ic"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></svg></span>
-      </a>
-      <a class="row reveal" href="#faq">
-        <span class="row-idx">S/02</span>
+      </div>
+      <div class="row reveal">
         <div><h3>Patient enquiry automation</h3><span class="row-umb">UnfoldCommunication</span></div>
         <p class="row-desc">Faster acknowledgements, reminders and tracking — a human confirms every booking.</p>
         <span class="row-ic"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M9.5 11.5h.01M13 11.5h.01M16 11.5h.01" stroke-width="2.6"/></svg></span>
-      </a>
-      <a class="row reveal" href="#faq">
-        <span class="row-idx">S/03</span>
+      </div>
+      <div class="row reveal">
         <div><h3>Knowledge assistants</h3><span class="row-umb">UnfoldWorkflows</span></div>
         <p class="row-desc">For varied messages and large document collections — only where they genuinely help.</p>
         <span class="row-ic"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 18.5V5.5M9 7.5h6M9 11h4"/><path d="M17.5 14.5l.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9z" stroke-width="1.5"/></svg></span>
-      </a>
-      <a class="row reveal" href="#faq">
-        <span class="row-idx">S/04</span>
+      </div>
+      <div class="row reveal">
         <div><h3>Selected custom software</h3><span class="row-umb">Custom development</span></div>
         <p class="row-desc">Existing tool, better configuration, integration or custom build — whatever fits.</p>
         <span class="row-ic"><svg viewBox="0 0 24 24"><path d="m8.5 8.5-4 3.5 4 3.5M15.5 8.5l4 3.5-4 3.5M13.2 5.5l-2.4 13"/></svg></span>
-      </a>
+      </div>
     </div>
   </div>
 </section>
@@ -332,25 +325,25 @@ footer a:hover{color:var(--signal)}
 <section class="approach" id="approach" aria-labelledby="app-title">
   <div class="wrap">
     <div class="sec-head">
-      <span class="sec-idx reveal">03 / Approach</span>
+      <span class="sec-idx reveal">Approach</span>
       <div>
         <h2 class="sec-title reveal" id="app-title">Honest by design</h2>
         <p class="sec-sub reveal">Four commitments that shape every engagement.</p>
       </div>
     </div>
-    <div class="statement-big reveal"><span class="n">A/01</span><div>
+    <div class="statement-big reveal"><div>
       <h3>Workflow first, software second</h3>
       <p>We start with your workflow — <em>replacing software is never the first assumption.</em></p>
     </div></div>
-    <div class="statement-big reveal"><span class="n">A/02</span><div>
+    <div class="statement-big reveal"><div>
       <h3>Usually, no system replacement</h3>
       <p>We first check whether current systems can be <em>configured, connected or improved.</em></p>
     </div></div>
-    <div class="statement-big reveal"><span class="n">A/03</span><div>
+    <div class="statement-big reveal"><div>
       <h3>AI only where it helps</h3>
       <p>Simple automation, forms and integrations fix most things — <em>AI is for selected situations.</em></p>
     </div></div>
-    <div class="statement-big reveal"><span class="n">A/04</span><div>
+    <div class="statement-big reveal"><div>
       <h3>No blanket guarantees — we measure</h3>
       <p>We set a baseline where possible and <em>evaluate results after implementation.</em></p>
     </div></div>
@@ -361,7 +354,7 @@ footer a:hover{color:var(--signal)}
 <section class="journey" id="journey" aria-labelledby="j-title">
   <div class="wrap">
     <div class="sec-head">
-      <span class="sec-idx reveal">04 / Journey</span>
+      <span class="sec-idx reveal">Journey</span>
       <div>
         <h2 class="sec-title reveal" id="j-title">Wherever you are, there's a next step</h2>
         <p class="sec-sub reveal">Five stages — no technology knowledge needed before the first conversation.</p>
@@ -382,7 +375,7 @@ footer a:hover{color:var(--signal)}
 <section class="evidence" id="evidence" aria-labelledby="ev-title">
   <div class="wrap">
     <div class="sec-head">
-      <span class="sec-idx reveal">05 / Evidence</span>
+      <span class="sec-idx reveal">Evidence</span>
       <div>
         <h2 class="sec-title reveal" id="ev-title">What's real — and what kind of real</h2>
         <p class="sec-sub reveal">Published work, active pilots and free resources — honestly labelled.</p>
@@ -416,7 +409,7 @@ footer a:hover{color:var(--signal)}
 <section id="faq" aria-labelledby="faq-title">
   <div class="wrap">
     <div class="sec-head">
-      <span class="sec-idx reveal">06 / FAQ</span>
+      <span class="sec-idx reveal">FAQ</span>
       <div>
         <h2 class="sec-title reveal" id="faq-title">Your questions, answered</h2>
         <p class="sec-sub reveal">Straight answers — including the ones other vendors dodge.</p>
@@ -539,7 +532,7 @@ footer a:hover{color:var(--signal)}
   var fl = document.getElementById("faq-list");
   faqs.forEach(function(f, i){
     var d = document.createElement("details");
-    d.innerHTML = '<summary><span class="qidx">Q' + String(i+1).padStart(2,"0") + '</span><span class="qtext"></span><span class="plus" aria-hidden="true"></span></summary><div class="faq-body"><div><p></p></div></div>';
+    d.innerHTML = '<summary><span class="qtext"></span><span class="plus" aria-hidden="true"></span></summary><div class="faq-body"><div><p></p></div></div>';
     d.querySelector(".qtext").textContent = f[0];
     d.querySelector(".faq-body p").textContent = f[1];
     fl.appendChild(d);

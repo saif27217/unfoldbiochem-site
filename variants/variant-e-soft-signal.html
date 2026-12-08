@@ -65,6 +65,8 @@ nav.scrolled{box-shadow:0 6px 0 -2px rgba(20,18,16,.18)}
 .hero-line{display:block;overflow:hidden}
 .hero-line>span{display:block;transform:translateY(110%);transition:transform .8s var(--ease)}
 .hero-line.in>span{transform:none}
+.hsw{display:inline-block;transition:opacity .3s var(--ease),transform .3s var(--ease)}
+.hsw.out{opacity:0;transform:translateY(.35em)}
 
 /* ---------- hero ---------- */
 .hero{padding:72px 0 56px;border-bottom:2.5px solid var(--ink);position:relative}
@@ -245,10 +247,10 @@ footer a:hover{color:var(--signal)}
       <span>For clinics <span class="tag">&amp;</span> diagnostic centres</span>
       <span>Hyderabad · India</span>
     </div>
-    <h1 aria-label="Fix what slows your clinic down.">
+    <h1 aria-label="Fix what slows your business, clinic, lab or practice down.">
       <span class="hero-line"><span>Fix what</span></span>
       <span class="hero-line"><span class="sig">slows your</span></span>
-      <span class="hero-line"><span>clinic down.</span></span>
+      <span class="hero-line"><span><span class="hsw" id="heroSwap">business</span> down.</span></span>
     </h1>
     <div class="hero-grid">
       <p class="lede reveal">Healthcare technology, workflow automation &amp; digital solutions — starting with a conversation about how your clinic operates.</p>
@@ -502,6 +504,21 @@ footer a:hover{color:var(--signal)}
       requestAnimationFrame(function(){ l.classList.add("in"); });
     });
   });
+
+  /* hero word cycle: business -> clinic -> lab -> practice -> back (slow, 4s) */
+  var heroSwap = document.getElementById("heroSwap");
+  var swapWords = ["business", "clinic", "lab", "practice"];
+  var swi = 0;
+  if (heroSwap && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    setInterval(function(){
+      swi = (swi + 1) % swapWords.length;
+      heroSwap.classList.add("out");
+      setTimeout(function(){
+        heroSwap.textContent = swapWords[swi];
+        heroSwap.classList.remove("out");
+      }, 300);
+    }, 4000);
+  }
 
   /* marquee: duplicate track for seamless loop */
   var mq = document.getElementById("mq");

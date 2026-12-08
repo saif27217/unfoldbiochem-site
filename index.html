@@ -505,7 +505,7 @@ footer a:hover{color:var(--signal)}
     });
   });
 
-  /* hero word cycle: business -> clinic -> lab -> practice -> back (slow, 4s) */
+  /* hero word cycle: business -> clinic -> lab -> practice -> back (2s step) */
   var heroSwap = document.getElementById("heroSwap");
   var swapWords = ["business", "clinic", "lab", "practice"];
   var swi = 0;
@@ -517,7 +517,7 @@ footer a:hover{color:var(--signal)}
         heroSwap.textContent = swapWords[swi];
         heroSwap.classList.remove("out");
       }, 300);
-    }, 4000);
+    }, 2000);
   }
 
   /* marquee: duplicate track for seamless loop */

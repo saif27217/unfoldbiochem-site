@@ -247,7 +247,7 @@ footer a:hover{color:var(--signal)}
       <span>For clinics <span class="tag">&amp;</span> diagnostic centres</span>
       <span>Hyderabad · India</span>
     </div>
-    <h1 aria-label="Fix what slows your business, clinic, lab or practice down.">
+    <h1 aria-label="Fix what slows your business, clinic, lab, practice or service down.">
       <span class="hero-line"><span>Fix what</span></span>
       <span class="hero-line"><span class="sig">slows your</span></span>
       <span class="hero-line"><span><span class="hsw" id="heroSwap">business</span> down.</span></span>
@@ -505,9 +505,9 @@ footer a:hover{color:var(--signal)}
     });
   });
 
-  /* hero word cycle: business -> clinic -> lab -> practice -> back (2s step) */
+  /* hero word cycle: business -> clinic -> lab -> practice -> service -> back (1.5s step) */
   var heroSwap = document.getElementById("heroSwap");
-  var swapWords = ["business", "clinic", "lab", "practice"];
+  var swapWords = ["business", "clinic", "lab", "practice", "service"];
   var swi = 0;
   if (heroSwap && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     setInterval(function(){
@@ -517,7 +517,7 @@ footer a:hover{color:var(--signal)}
         heroSwap.textContent = swapWords[swi];
         heroSwap.classList.remove("out");
       }, 300);
-    }, 2000);
+    }, 1500);
   }
 
   /* marquee: duplicate track for seamless loop */

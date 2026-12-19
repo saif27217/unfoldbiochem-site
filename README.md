@@ -1,5 +1,8 @@
 # UnfoldBiochem — Landing Page
 
+**Live: https://discover.unfoldbiochem.com** (custom domain via CNAME + Cloudflare;
+`saif27217.github.io/unfoldbiochem-site` 301-redirects there).
+
 Work-in-progress landing page repo. Content is sourced strictly from the
 `unfoldbiochem-agency` Hermes skill (ch01–ch09); see `content-brief.md` for
 the copy-traceability contract.

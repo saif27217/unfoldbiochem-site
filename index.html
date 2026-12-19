@@ -607,13 +607,15 @@ footer a:hover{color:var(--signal)}
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg>
     </button>
   </form>
-  <div class="ub-foot">Static FAQ assistant — answers come only from our published content. No AI, no tracking.</div>
 </div>
 
 <style>
 /* ---------- chat assistant ---------- */
 .ub-fab{position:fixed;right:20px;bottom:20px;z-index:90;width:56px;height:56px;border-radius:50%;background:var(--signal);color:var(--paper);border:2.5px solid var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 5px 16px rgba(20,18,16,.28);transition:transform .18s var(--ease),background .18s}
 .ub-fab:hover{transform:scale(1.07);background:var(--ink)}
+.ub-fab{animation:ubhop 3s ease 1.2s infinite}
+.ub-fab[aria-expanded="true"]{animation:none}
+@keyframes ubhop{0%{translate:0 0;animation-timing-function:cubic-bezier(.25,.6,.3,1)}4%{translate:0 -8px;animation-timing-function:cubic-bezier(.6,0,.85,.4)}8%{translate:0 0;animation-timing-function:cubic-bezier(.25,.6,.3,1)}10.5%{translate:0 -3.5px;animation-timing-function:cubic-bezier(.6,0,.85,.4)}13%,100%{translate:0 0}}
 .ub-panel{position:fixed;right:20px;bottom:88px;z-index:95;width:min(400px,calc(100vw - 32px));height:min(70vh,560px);background:#FFFEF8;border:2.5px solid var(--ink);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 14px 40px rgba(20,18,16,.3);opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .22s var(--ease),transform .22s var(--ease),visibility .22s}
 .ub-panel.ub-open{opacity:1;visibility:visible;transform:translateY(0)}
 .ub-head{display:flex;align-items:center;gap:10px;padding:11px 12px;background:var(--paper);border-bottom:2.5px solid var(--ink)}
@@ -651,13 +653,13 @@ footer a:hover{color:var(--signal)}
 .ub-send:hover{background:var(--ink)}
 .ub-send:disabled{opacity:.4;cursor:default}
 .ub-send:disabled:hover{background:var(--signal)}
-.ub-foot{padding:6px 12px 9px;font-size:.64rem;color:var(--ink-faint);text-align:center;background:var(--paper);border-top:1.5px solid rgba(20,18,16,.15)}
 @media (max-width:640px){
   .ub-fab{right:14px;bottom:14px}
   .ub-panel{right:10px;left:10px;bottom:10px;width:auto;height:min(92dvh,640px)}
 }
 @media (prefers-reduced-motion:reduce){
   .ub-fab,.ub-panel,.ub-sug,.ub-hbtn,.ub-send{transition:none}
+  .ub-fab{animation:none}
   .ub-panel{transform:none}
   .ub-typing i{animation:none;opacity:.6}
 }
@@ -676,10 +678,6 @@ footer a:hover{color:var(--signal)}
    * Empty string = Phase 1 (pure static retrieval). Any Worker failure
    * degrades silently to Phase 1, so flipping this on is zero-risk. */
   var WORKER_URL='';
-  if(WORKER_URL){
-    var foot=document.querySelector('.ub-foot');
-    if(foot) foot.textContent='AI-assisted answers grounded in our published content \u2014 every answer cites its source. No tracking.';
-  }
   /* Chromium quirk: relative import() specifiers in inline classic scripts
    * fail to resolve — anchor both assets to the document base URI. */
   KB_URL = new URL(KB_URL, document.baseURI).href;

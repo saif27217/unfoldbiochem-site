@@ -629,6 +629,11 @@ footer a:hover{color:var(--signal)}
 .ub-msg.user{align-self:flex-end;background:var(--ink);color:#F3EEE1;border-bottom-right-radius:4px}
 .ub-msg.bot{align-self:flex-start;background:#fff;border:2px solid var(--ink);border-bottom-left-radius:4px}
 .ub-msg.fallback{border-style:dashed}
+.ub-typing{display:flex;gap:5px;align-items:center;padding:13px 14px}
+.ub-typing i{width:6px;height:6px;border-radius:50%;background:var(--ink-soft);animation:ubdot 1.2s infinite}
+.ub-typing i:nth-child(2){animation-delay:.15s}
+.ub-typing i:nth-child(3){animation-delay:.3s}
+@keyframes ubdot{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
 .ub-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;align-items:center}
 .ub-src{font-size:.62rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-soft);border:1.5px solid rgba(20,18,16,.35);border-radius:6px;padding:2px 7px;background:var(--paper)}
 .ub-link{font-size:.68rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--signal);text-decoration:none;border-bottom:2px solid var(--signal);cursor:pointer}
@@ -654,6 +659,7 @@ footer a:hover{color:var(--signal)}
 @media (prefers-reduced-motion:reduce){
   .ub-fab,.ub-panel,.ub-sug,.ub-hbtn,.ub-send{transition:none}
   .ub-panel{transform:none}
+  .ub-typing i{animation:none;opacity:.6}
 }
 </style>
 
@@ -666,6 +672,14 @@ footer a:hover{color:var(--signal)}
       clearBtn=document.getElementById('ubClear'), xBtn=document.getElementById('ubX');
   var KB_URL='assets/chat-kb.json', RET_URL='assets/chat-retrieve.js',
       STORE='ub-chat', MAXHIST=30, MAIL='support@unfoldbiochem.com';
+  /* Phase 2: set to the deployed Worker URL to enable grounded LLM answers.
+   * Empty string = Phase 1 (pure static retrieval). Any Worker failure
+   * degrades silently to Phase 1, so flipping this on is zero-risk. */
+  var WORKER_URL='';
+  if(WORKER_URL){
+    var foot=document.querySelector('.ub-foot');
+    if(foot) foot.textContent='AI-assisted answers grounded in our published content \u2014 every answer cites its source. No tracking.';
+  }
   /* Chromium quirk: relative import() specifiers in inline classic scripts
    * fail to resolve — anchor both assets to the document base URI. */
   KB_URL = new URL(KB_URL, document.baseURI).href;
@@ -726,12 +740,14 @@ footer a:hover{color:var(--signal)}
     for(var i=0;i<picks.length;i++) msgs.appendChild(sugChip(picks[i]));
   }
 
+  function linkChipFor(entry){
+    if(!entry||!entry.link) return null;
+    var lbl=LINK_LABELS[entry.link]||(entry.link.indexOf('mailto:')===0?'Email us':'More');
+    return linkChip(entry.link,lbl);
+  }
   function renderEntry(entry,reused){
     var chips=[srcChip(entry.source)];
-    if(entry.link){
-      var lbl=LINK_LABELS[entry.link]||(entry.link.indexOf('mailto:')===0?'Email us':'More');
-      chips.push(linkChip(entry.link,lbl));
-    }
+    var lc=linkChipFor(entry); if(lc) chips.push(lc);
     addMsg('bot',(reused?'(continuing) ':'')+entry.a,{chips:chips});
   }
 
@@ -752,6 +768,14 @@ footer a:hover{color:var(--signal)}
       var m=hist[i];
       if(m.role==='user'){ addMsg('user',m.text); continue; }
       if(m.text==='fallback'){ renderFallback(''); continue; }
+      if(m.llm){
+        var lchips=[];
+        if(m.src&&m.src.length) lchips.push(srcChip(m.src[0].source));
+        var llc=linkChipFor(m.src&&m.src.length?findEntry(m.src[0].id):null);
+        if(llc) lchips.push(llc);
+        addMsg('bot',m.text,{chips:lchips});
+        continue;
+      }
       var e=m.ids&&m.ids.length?findEntry(m.ids[0]):null;
       if(e) renderEntry(e,false);
       else addMsg('bot','(that answer is no longer available \u2014 ask again, or write to '+MAIL+')');
@@ -775,6 +799,33 @@ footer a:hover{color:var(--signal)}
     }
   }
 
+  function showTyping(){
+    var d=document.createElement('div');
+    d.className='ub-msg bot ub-typing'; d.id='ubTyping';
+    d.innerHTML='<i></i><i></i><i></i>';
+    msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight;
+  }
+  function hideTyping(){ var t=document.getElementById('ubTyping'); if(t) t.remove(); }
+
+  /* Phase 2: grounded LLM answer via Cloudflare Worker. Returns parsed JSON or
+   * null on ANY failure (network/HTTP/timeout) — caller then falls back to
+   * Phase 1 static retrieval, so Worker downtime is invisible to visitors. */
+  async function askWorker(q){
+    var ctrl=new AbortController();
+    var to=setTimeout(function(){ ctrl.abort(); },15000);
+    try{
+      var res=await fetch(WORKER_URL,{
+        method:'POST', signal:ctrl.signal,
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({question:q, history:hist.slice(-4), prevIds:prevIds})
+      });
+      clearTimeout(to);
+      if(!res.ok) return null;
+      var d=await res.json();
+      return (d&&typeof d==='object')?d:null;
+    }catch(e){ clearTimeout(to); return null; }
+  }
+
   async function sendMsg(){
     var q=input.value.trim();
     if(!q||busy) return;
@@ -785,6 +836,30 @@ footer a:hover{color:var(--signal)}
     if(R.isClinicalScope(q)){
       var ce=findEntry('clinical-scope');
       if(ce){ answerEntry(ce,false); busy=false; send.disabled=!input.value.trim(); return; }
+    }
+    if(WORKER_URL){
+      showTyping();
+      var w=await askWorker(q);
+      hideTyping();
+      if(w&&w.ok&&w.answer){
+        var s0=(w.sources&&w.sources.length)?w.sources[0]:null;
+        var wchips=[srcChip(s0?s0.source:'site')];
+        var wlc=linkChipFor(s0?findEntry(s0.id):null); if(wlc) wchips.push(wlc);
+        addMsg('bot',w.answer,{chips:wchips});
+        prevIds=s0?[s0.id]:[];
+        hist.push({role:'bot',text:w.answer,ids:prevIds,llm:true,src:w.sources||[]});
+        saveState();
+        busy=false; send.disabled=!input.value.trim(); return;
+      }
+      if(w&&w.error==='not_covered'){
+        renderFallback(q); hist.push({role:'bot',text:'fallback',ids:[]}); saveState(); prevIds=[];
+        busy=false; send.disabled=!input.value.trim(); return;
+      }
+      if(w&&w.error==='clinical_scope'){
+        var ce2=findEntry('clinical-scope');
+        if(ce2){ answerEntry(ce2,false); busy=false; send.disabled=!input.value.trim(); return; }
+      }
+      /* Worker unreachable or errored -> fall through to Phase 1 retrieval. */
     }
     var out=R.retrieve(kb,q,prevIds);
     var top=out.results[0];

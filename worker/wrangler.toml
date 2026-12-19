@@ -1,0 +1,10 @@
+name = "unfoldbiochem-chat"
+main = "src/worker.js"
+compatibility_date = "2024-11-01"
+
+# Secret — NEVER committed. Set with:
+#   wrangler secret put GROQ_API_KEY
+# (value piped from a local file; never appears in this repo)
+#
+# No [vars] needed. Deploy:
+#   CLOUDFLARE_API_TOKEN=*** npx wrangler deploy   (from repo root)

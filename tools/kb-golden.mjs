@@ -80,6 +80,13 @@ const guardCases = [
   ['can you diagnose my patients blood test', true],
   ['what medicines treat diabetes', true],
   ['how much does a solution cost', false],
+  ['how do I make my wife pregnant safely', true],
+  ['is my baby having fever dangerous', true],
+  ['I run a small diagnostic centre in Vizag — what would you do first?', false],
+  ['can your software fit our clinical lab workflow', false],
+  ['do you build e-prescription modules for clinics', false],
+  ['we run blood tests on Beckman analyzers — what first?', false],
+  ['clinical chemistry automation — can your LIS handle it', false],
 ];
 for (const [q, expected] of guardCases) {
   const ok = isClinicalScope(q) === expected;

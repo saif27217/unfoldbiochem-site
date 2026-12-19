@@ -128,6 +128,13 @@ export function retrieve(kb, question, prevIds = []) {
 
 /** True when the question is clinical/diagnostic -> scope guard, no KB answer. */
 export function isClinicalScope(question) {
-  const CLINICAL = /\b(clinical|diagnos\w*|medic\w*|medicinat\w*|disease\w*|treatment|therap\w*|medicine|symptom\w*|doctor|prescri\w+|drug\w*|dose|dosage|diabet\w*|cancer|tumou?r|infection\w*|virus|bacteria\w*|fracture|blood\s+test\w*|patient\s+(report|result|condition)|health\s+(issue|problem|advice))\b/i;
-  return CLINICAL.test(String(question));
+  // Business-context exemptions: clinical vocabulary describing the visitor's
+  // own lab operations is not a request for medical advice.
+  const stripped = String(question)
+    .replace(/diagnostic\s+(centre|center|lab|laborator\w*|clinic\w*|hospital\w*|chain|business|suite|network|test\w*)\b/gi, ' ')
+    .replace(/clinical\s+(lab|laborator\w*|chemistry|biochemistry|patholog\w*|sample\w*|workflow|software|system\w*|solution\w*|platform\w*|suite|centre|center|business)\b/gi, ' ')
+    .replace(/\be-?prescription\s+(software|module\w*|workflow|system\w*|solution\w*|platform\w*|management)\b/gi, ' ')
+    .replace(/blood\s+tests?\s+(on|using|via|with|from|analy[sz]er\w*|machine\w*|equipment|automated)\b/gi, ' ');
+  const CLINICAL = /\b(clinical|diagnos\w*|medic\w*|medicinat\w*|disease\w*|treatment|therap\w*|medicine|symptom\w*|doctor|prescri\w+|drug\w*|dose|dosage|diabet\w*|cancer|tumou?r|infection\w*|virus|bacteria\w*|fracture|blood\s+test\w*|patient\s+(report|result|condition)|health\s+(issue|problem|advice)|pregnan\w*|fertilit\w*|menstruat\w*|conceive\w*|conception|miscarriage|abortif\w*|fever\w*|ivf)\b/i;
+  return CLINICAL.test(stripped);
 }

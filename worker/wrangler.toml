@@ -6,5 +6,19 @@ compatibility_date = "2024-11-01"
 #   wrangler secret put GROQ_API_KEY
 # (value piped from a local file; never appears in this repo)
 #
-# No [vars] needed. Deploy:
-#   CLOUDFLARE_API_TOKEN=*** npx wrangler deploy   (from repo root)
+# Rate limiting (recommended): Workers KV binding UB_RL — per-IP + global
+# daily caps enforced in worker.js. Create the namespace once, then
+# uncomment and paste the returned id. Without the binding the Worker runs
+# unthrottled (Groq free-tier quota remains the outer bound).
+#   npx wrangler kv namespace create UB_RL
+# [[kv_namespaces]]
+# binding = "UB_RL"
+# id = "PASTE_NAMESPACE_ID"
+#
+# Optional [vars] (defaults: 8/min per IP, 400/day global):
+# [vars]
+# RL_PER_MIN = "8"
+# RL_GLOBAL_DAY = "400"
+#
+# Deploy:
+#   cd worker && CLOUDFLARE_API_TOKEN=*** npx wrangler deploy

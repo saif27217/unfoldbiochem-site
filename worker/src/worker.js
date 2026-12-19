@@ -7,6 +7,7 @@
  *   GET  /        -> {ok:true, service, mode:'phase2'}  (health)
  *   POST /chat    -> {ok:true, answer, sources:[{id,source}]}
  *                     {ok:false, error:'clinical_scope'|'not_covered'}
+ *                     429 {ok:false, error:'rate_limited'} when caps are hit
  * Any other failure -> 4xx/5xx; the site widget silently degrades to
  * Phase 1 static retrieval when this Worker is unreachable.
  */
@@ -94,6 +95,34 @@ export default {
     if (url.pathname !== '/chat') return json({ ok: false, error: 'not_found' }, 404, origin);
     if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405, origin);
     if (!originAllowed(origin)) return json({ ok: false, error: 'origin_denied' }, 403, origin);
+
+    // Rate limiting via the optional Workers KV binding UB_RL (best-effort,
+    // eventually consistent). No binding -> no-op; the Groq free-tier quota
+    // stays the outer blast-radius bound. 429 -> the site widget silently
+    // degrades to Phase 1 static retrieval (askWorker returns null on !res.ok).
+    if (env.UB_RL && url.pathname === '/chat') {
+      const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+      const minute = Math.floor(Date.now() / 60000);
+      const day = new Date().toISOString().slice(0, 10);
+      const capMin = Number(env.RL_PER_MIN) || 8;   // per IP, per minute
+      const capDay = Number(env.RL_GLOBAL_DAY) || 400; // site-wide, per day
+      const ipKey = `rl:${ip}:${minute}`;
+      const dayKey = `rl:day:${day}`;
+      const [ipRaw, dayRaw] = await Promise.all([env.UB_RL.get(ipKey), env.UB_RL.get(dayKey)]);
+      const ipN = Number(ipRaw) || 0;
+      const dayN = Number(dayRaw) || 0;
+      if (ipN >= capMin || dayN >= capDay) {
+        return new Response(JSON.stringify({ ok: false, error: 'rate_limited' }), {
+          status: 429,
+          headers: { 'Content-Type': 'application/json; charset=utf-8', 'Retry-After': '60', ...corsHeaders(origin) },
+        });
+      }
+      await Promise.all([
+        env.UB_RL.put(ipKey, String(ipN + 1), { expirationTtl: 300 }),
+        env.UB_RL.put(dayKey, String(dayN + 1), { expirationTtl: 86400 }),
+      ]);
+    }
+
     if (!env.GROQ_API_KEY) return json({ ok: false, error: 'server_not_configured' }, 500, origin);
 
     // Body cap: declared length first, then actual read (chunked bodies).

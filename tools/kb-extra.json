@@ -1,0 +1,50 @@
+[
+  {
+    "id": "process-5",
+    "q": "What happens after I contact you?",
+    "a": "We start with a free Workflow Snapshot — a 10–15 minute conversation. Then five steps: Understand how work actually flows → Identify the highest-value problem → Explore options (improve, configure or build) → Implement with your team → Measure results against the baseline. You always know what happens next.",
+    "tags": ["process", "after-contact", "next-steps", "workflow-snapshot", "understand", "identify", "explore", "implement", "measure", "how-it-works"],
+    "source": "site · Process section + ch09 · Shared Components (CTA)",
+    "link": "#journey"
+  },
+  {
+    "id": "snapshot-free",
+    "q": "Is the first conversation or assessment free?",
+    "a": "Yes. Every engagement starts with a free Workflow Snapshot — a 10–15 minute conversation about how your business operates. No technology knowledge is needed before that first conversation.",
+    "tags": ["free", "first-conversation", "workflow-snapshot", "cost", "assessment", "call"],
+    "source": "site · Process section (jnote)",
+    "link": "#journey"
+  },
+  {
+    "id": "contact",
+    "q": "How do I contact you?",
+    "a": "You don't need to know exactly what technology you need before speaking with us. We can start with a conversation about how your clinic or diagnostic centre currently operates, identify potential areas for improvement and discuss whether a practical solution makes sense. Write to us: support@unfoldbiochem.com",
+    "tags": ["contact", "email", "reach", "write", "support", "conversation", "mailto"],
+    "source": "ch09 · Shared Components (CTA, verbatim)",
+    "link": "mailto:support@unfoldbiochem.com"
+  },
+  {
+    "id": "evidence",
+    "q": "Can I see evidence of your work?",
+    "a": "Yes — the Evidence section of this site lists published work, active pilots and free resources, each honestly labelled. We make no claims beyond what is labelled, and we evaluate results against a baseline where possible.",
+    "tags": ["evidence", "proof", "results", "publications", "pilot", "portfolio", "case-study"],
+    "source": "site · Evidence section + ch02 · claim boundaries",
+    "link": "#evidence"
+  },
+  {
+    "id": "clinical-scope",
+    "q": "Can you answer clinical or diagnostic questions?",
+    "a": "No. This assistant answers questions about UnfoldBiochem's services for clinic and diagnostic-centre operators — workflows, enquiries, data, pricing and process. For clinical, diagnostic or medical-advice questions, please consult a qualified professional. For anything about our services that isn't covered here, write to support@unfoldbiochem.com.",
+    "tags": ["clinical", "diagnosis", "diagnostic", "medical", "doctor", "advice", "patient-care", "treatment", "health-question"],
+    "source": "site positioning + ch09 · audience framing",
+    "link": "mailto:support@unfoldbiochem.com"
+  },
+  {
+    "id": "disclaimer",
+    "q": "Are these answers official or legal?",
+    "a": "This FAQ is for general information. The signed proposal, Statement of Work, applicable service policies and law govern the actual services and commitments.",
+    "tags": ["official", "legal", "disclaimer", "binding", "terms", "commitment"],
+    "source": "ch09 · Shared Components (disclaimer, verbatim)",
+    "link": "#faq"
+  }
+]

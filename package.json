@@ -1,0 +1,6 @@
+{
+  "name": "unfoldbiochem-site-tools",
+  "private": true,
+  "type": "module",
+  "description": "Repo-root marker so Node treats tools/ and assets/chat-retrieve.js as ESM. The site itself is a single static HTML file; this package.json is never deployed."
+}

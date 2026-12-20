@@ -99,6 +99,19 @@ const guardCases = [
   ['what do you automate for diagnostic centres', false],
   ['we run clinical labs and want automation — where do we start', false],
   ['my patient has a chest pain and shortness of breath', true],
+  // patient report/result business vocabulary (2026-12-19 live complaint:
+  // "automate patient report delivery" was falsely blocked client-side, so
+  // the visitor got the canned clinical-scope FAQ entry instead of the AI)
+  ['Can you automate patient report delivery to WhatsApp?', false],
+  ['Patient report generation takes 2 hours daily at our centre', false],
+  ['We deliver patient results by SMS — can that be automated?', false],
+  ['Patient report shows elevated troponin — what next?', true],
+  // Known guard limit (by design): pure interpretation phrasing slips past the
+  // keyword guard but is refused downstream — retrieval finds nothing above
+  // TAU -> worker NOT_COVERED -> honest mailto fallback; Groq never sees it.
+  // Keyword-strengthening here would re-block business Qs ("we run troponin
+  // assays"), so the two-layer refusal is the accepted behavior.
+  ['What does a high troponin result mean for my patient', false],
 ];
 for (const [q, expected] of guardCases) {
   const ok = isClinicalScope(q) === expected;

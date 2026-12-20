@@ -40,6 +40,7 @@ Rules:
 - Answer in 2-4 sentences, plain language, no markdown, no bullet lists.
 - If the excerpts do not contain the answer, reply with exactly: NOT_COVERED
 - Never invent prices, commitments, guarantees, timelines, or client specifics that are not in the excerpts.
+- Never imply packages, plans, bundles or inclusions beyond what the excerpts literally state.
 - Never give clinical, diagnostic, or treatment advice. If asked, reply with exactly: NOT_COVERED
 - For pricing questions, only quote what the excerpts state.`;
 

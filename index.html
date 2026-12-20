@@ -697,6 +697,8 @@ footer a:hover{color:var(--signal)}
   ];
   var LINK_LABELS={'#selfcheck':'Run the self-check','#services':'What we do','#approach':'Our approach','#journey':'Our process','#evidence':'Evidence','#faq':'FAQ'};
   var kb=null, R=null, hist=[], prevIds=[], busy=false, opened=false;
+  // Stable per-browser session id (lead-capture dedupe); '' when storage is unavailable.
+  var SID=(function(){try{var s=localStorage.getItem('ub_sid');if(!s||!/^[A-Za-z0-9_-]{8,64}$/.test(s)){s='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);localStorage.setItem('ub_sid',s);}return s;}catch(e){return '';}})();
 
   function loadState(){ try{ hist=JSON.parse(sessionStorage.getItem(STORE))||[]; }catch(e){ hist=[]; } }
   function saveState(){ try{ sessionStorage.setItem(STORE, JSON.stringify(hist.slice(-MAXHIST))); }catch(e){} }
@@ -819,7 +821,7 @@ footer a:hover{color:var(--signal)}
       var res=await fetch(WORKER_URL+'/chat',{
         method:'POST', signal:ctrl.signal,
         headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({question:q, history:hist.slice(-4), prevIds:prevIds})
+        body:JSON.stringify({question:q, history:hist.slice(-4), prevIds:prevIds, sid:SID})
       });
       clearTimeout(to);
       if(!res.ok) return null;

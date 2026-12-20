@@ -1,0 +1,359 @@
+{
+  "name": "UB \u2014 Website Lead Sink",
+  "nodes": [
+    {
+      "id": "lead-webhook-1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ub-lead-sink-8fc32ea9",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "e88b3666-3484-40dd-84b2-bab1b3bbe3db"
+    },
+    {
+      "id": "lead-verify-1",
+      "name": "Verify Lead Secret",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// ===== UB Website Lead Sink: verify shared secret, shape the row =====\nconst SECRET = '30a2c32d98d5e618dfc06047339c814534b140bff0d179ca';\nconst FIELDS = [\"timestamp\", \"session_id\", \"visitor_type\", \"organisation_type\", \"organisation_name\", \"primary_problem\", \"current_process\", \"business_impact\", \"interested_service\", \"purchase_intent\", \"next_step\", \"lead_status\"];\nconst raw = $input.first().json;\nconst p = (raw && typeof raw.body === 'object' && raw.body !== null) ? raw.body : raw;\nconst hdr = (raw && raw.headers) || {};\nconst got = String(hdr['x-ub-lead-secret'] || hdr['X-UB-Lead-Secret'] || '');\nif (got !== SECRET) return [{ json: { ok: false, status: 401, error: 'bad_secret' } }];\nconst row = { ok: true, status: 200 };\nfor (const f of FIELDS) {\n  const v = p ? p[f] : null;\n  row[f] = (v === null || v === undefined) ? '' : String(v);\n}\nif (!row.timestamp) row.timestamp = new Date().toISOString();\nreturn [{ json: row }];\n"
+      }
+    },
+    {
+      "id": "lead-if-1",
+      "name": "Auth ok?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "lead-cond-1",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "lead-save-1",
+      "name": "Save Lead",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        680,
+        -100
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1OS7_VW07CoLTVn_dyLQMYGujVn6o1we53XFJrDPhbP0",
+          "cachedResultName": "UnfoldBiochem - Agency Records"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Website Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "value": {
+            "timestamp": "={{ $json.timestamp }}",
+            "session_id": "={{ $json.session_id }}",
+            "visitor_type": "={{ $json.visitor_type }}",
+            "organisation_type": "={{ $json.organisation_type }}",
+            "organisation_name": "={{ $json.organisation_name }}",
+            "primary_problem": "={{ $json.primary_problem }}",
+            "current_process": "={{ $json.current_process }}",
+            "business_impact": "={{ $json.business_impact }}",
+            "interested_service": "={{ $json.interested_service }}",
+            "purchase_intent": "={{ $json.purchase_intent }}",
+            "next_step": "={{ $json.next_step }}",
+            "lead_status": "={{ $json.lead_status }}"
+          },
+          "schema": [
+            {
+              "id": "timestamp",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "timestamp",
+              "defaultMatch": false,
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "session_id",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "session_id",
+              "defaultMatch": false,
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "visitor_type",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "visitor_type",
+              "defaultMatch": false,
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "organisation_type",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "organisation_type",
+              "defaultMatch": false,
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "organisation_name",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "organisation_name",
+              "defaultMatch": false,
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "primary_problem",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "primary_problem",
+              "defaultMatch": false,
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "current_process",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "current_process",
+              "defaultMatch": false,
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "business_impact",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "business_impact",
+              "defaultMatch": false,
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "interested_service",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "interested_service",
+              "defaultMatch": false,
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "purchase_intent",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "purchase_intent",
+              "defaultMatch": false,
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "next_step",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "next_step",
+              "defaultMatch": false,
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "lead_status",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "lead_status",
+              "defaultMatch": false,
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "rLsU6O7cuirajuLu",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "id": "lead-ok-1",
+      "name": "Reply OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        920,
+        -180
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true } }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "lead-fail-1",
+      "name": "Storage failed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        920,
+        -20
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: 'storage_failed' } }}",
+        "options": {
+          "responseCode": 500
+        }
+      }
+    },
+    {
+      "id": "lead-deny-1",
+      "name": "Reply Denied",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        680,
+        140
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: $json.error || 'denied' } }}",
+        "options": {
+          "responseCode": "={{ $json.status || 401 }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify Lead Secret",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Lead Secret": {
+      "main": [
+        [
+          {
+            "node": "Auth ok?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auth ok?": {
+      "main": [
+        [
+          {
+            "node": "Save Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply Denied",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Lead": {
+      "main": [
+        [
+          {
+            "node": "Reply OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Storage failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "notes": "UB \u2014 Website Lead Sink. Live workflow id ssa93NeDWaZjZItU on n8nshark.unfoldbiochem.com. Webhook path ub-lead-sink-8fc32ea9. The webhookId on the Webhook node is REQUIRED \u2014 this n8n build silently skips webhook registration without it (404 not registered even when active=true); if re-creating via API, keep the webhookId and re-activate."
+}

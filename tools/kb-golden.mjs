@@ -33,6 +33,8 @@ const GOLDEN = [
   ['do you work with hospitals', 'faq03'],
   ['can staff workload be reduced', 'faq04'],
   ['show me evidence of your work', 'evidence'],
+  ['can you automate patient report delivery to whatsapp', 'communication'],
+  ['whatsapp or instagram automation for patient enquiries', 'communication'],
   ['is this official legal advice', 'disclaimer'],
   ['what is the capital of france', '__fallback__'],
   ['who wrote the economy of rome', '__fallback__'],

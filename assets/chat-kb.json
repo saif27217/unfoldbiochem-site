@@ -444,6 +444,25 @@
    ],
    "source": "ch09 · Shared Components (disclaimer, verbatim)",
    "link": "#faq"
+  },
+  {
+   "id": "communication",
+   "q": "Do you handle WhatsApp or Instagram automation for patient enquiries?",
+   "a": "Yes — UnfoldCommunication covers patient enquiry & communication workflows, including Instagram and WhatsApp use cases. One honest note: our Instagram DM automation is an active pilot, not a paid case study — a human handles availability and final booking, and we make no revenue or conversion claims.",
+   "tags": [
+    "whatsapp",
+    "instagram",
+    "communication",
+    "patient-enquiry",
+    "enquiry-automation",
+    "dm",
+    "messages",
+    "chat-automation",
+    "report-delivery",
+    "notifications"
+   ],
+   "source": "skill · Brand Structure (UnfoldCommunication) + ch02 · claim boundaries",
+   "link": "#evidence"
   }
  ]
 }

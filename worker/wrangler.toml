@@ -11,9 +11,9 @@ compatibility_date = "2024-11-01"
 # uncomment and paste the returned id. Without the binding the Worker runs
 # unthrottled (Groq free-tier quota remains the outer bound).
 #   npx wrangler kv namespace create UB_RL
-# [[kv_namespaces]]
-# binding = "UB_RL"
-# id = "PASTE_NAMESPACE_ID"
+[[kv_namespaces]]
+binding = "UB_RL"
+id = "b99f74ef9e3740a9bb0ae274bde18c75"
 #
 # Optional [vars] (defaults: 8/min per IP, 400/day global):
 # [vars]

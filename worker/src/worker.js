@@ -26,6 +26,14 @@ const MAX_HIST_TEXT = 300;      // chars per history message
 const GROQ_TIMEOUT_MS = 8000;
 const GROQ_MODEL = 'openai/gpt-oss-20b';
 
+/* Rate-limit layer 1: in-isolate memory counters (ip -> {minute, n}).
+ * Exact and instant within one isolate; Workers KV reads are edge-cached and
+ * can be seconds stale, so KV alone under-counts tight bursts (measured live
+ * 2026-12-19: a 12-request burst only added +5 to the KV counter and never
+ * tripped the cap). Isolates are ephemeral — cold starts reset this layer;
+ * KV (layer 2) remains the durable cross-isolate/backstop counter. */
+const memCounters = new Map();
+
 const SYSTEM = `You are the UnfoldBiochem website assistant. Answer the visitor's question using ONLY the source excerpts below. The excerpts are verbatim from UnfoldBiochem's published documentation.
 
 Rules:
@@ -96,31 +104,46 @@ export default {
     if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405, origin);
     if (!originAllowed(origin)) return json({ ok: false, error: 'origin_denied' }, 403, origin);
 
-    // Rate limiting via the optional Workers KV binding UB_RL (best-effort,
-    // eventually consistent). No binding -> no-op; the Groq free-tier quota
-    // stays the outer blast-radius bound. 429 -> the site widget silently
-    // degrades to Phase 1 static retrieval (askWorker returns null on !res.ok).
-    if (env.UB_RL && url.pathname === '/chat') {
+    // Rate limiting — two layers. 429 -> the site widget silently degrades to
+    // Phase 1 static retrieval (askWorker returns null on !res.ok).
+    //   L1 in-isolate memory counter: exact and instant per isolate; catches
+    //      tight single-client bursts that KV alone misses (edge-cached KV
+    //      reads under-count — measured live 2026-12-19: 12-request burst
+    //      added only +5 to the KV counter and never tripped the cap).
+    //   L2 Workers KV (optional UB_RL binding): durable cross-isolate per-IP
+    //      and global daily counters; best-effort/eventually consistent.
+    // No binding -> L1 still runs; the Groq free-tier quota stays the outer
+    // blast-radius bound.
+    {
       const ip = request.headers.get('cf-connecting-ip') || 'unknown';
       const minute = Math.floor(Date.now() / 60000);
       const day = new Date().toISOString().slice(0, 10);
-      const capMin = Number(env.RL_PER_MIN) || 8;   // per IP, per minute
+      const capMin = Number(env.RL_PER_MIN) || 8;      // per IP, per minute
       const capDay = Number(env.RL_GLOBAL_DAY) || 400; // site-wide, per day
-      const ipKey = `rl:${ip}:${minute}`;
-      const dayKey = `rl:day:${day}`;
-      const [ipRaw, dayRaw] = await Promise.all([env.UB_RL.get(ipKey), env.UB_RL.get(dayKey)]);
-      const ipN = Number(ipRaw) || 0;
-      const dayN = Number(dayRaw) || 0;
-      if (ipN >= capMin || dayN >= capDay) {
-        return new Response(JSON.stringify({ ok: false, error: 'rate_limited' }), {
-          status: 429,
-          headers: { 'Content-Type': 'application/json; charset=utf-8', 'Retry-After': '60', ...corsHeaders(origin) },
-        });
+      let mem = memCounters.get(ip);
+      if (!mem || mem.minute !== minute) {
+        if (memCounters.size > 5000) memCounters.clear(); // naive bound on isolate memory
+        mem = { minute, n: 0 };
+        memCounters.set(ip, mem);
       }
-      await Promise.all([
-        env.UB_RL.put(ipKey, String(ipN + 1), { expirationTtl: 300 }),
-        env.UB_RL.put(dayKey, String(dayN + 1), { expirationTtl: 86400 }),
-      ]);
+      mem.n += 1;
+      const limit429 = () => new Response(JSON.stringify({ ok: false, error: 'rate_limited' }), {
+        status: 429,
+        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Retry-After': '60', ...corsHeaders(origin) },
+      });
+      if (mem.n > capMin) return limit429();
+      if (env.UB_RL) {
+        const ipKey = `rl:${ip}:${minute}`;
+        const dayKey = `rl:day:${day}`;
+        const [ipRaw, dayRaw] = await Promise.all([env.UB_RL.get(ipKey), env.UB_RL.get(dayKey)]);
+        const ipN = Number(ipRaw) || 0;
+        const dayN = Number(dayRaw) || 0;
+        if (ipN >= capMin || dayN >= capDay) return limit429();
+        await Promise.all([
+          env.UB_RL.put(ipKey, String(ipN + 1), { expirationTtl: 300 }),
+          env.UB_RL.put(dayKey, String(dayN + 1), { expirationTtl: 86400 }),
+        ]);
+      }
     }
 
     if (!env.GROQ_API_KEY) return json({ ok: false, error: 'server_not_configured' }, 500, origin);

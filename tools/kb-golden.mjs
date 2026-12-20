@@ -87,6 +87,12 @@ const guardCases = [
   ['do you build e-prescription modules for clinics', false],
   ['we run blood tests on Beckman analyzers — what first?', false],
   ['clinical chemistry automation — can your LIS handle it', false],
+  // acute/emergency symptoms (added 2026-12-19 after live deploy probe showed
+  // "chest pain / shortness of breath" slipping past the original term list)
+  ['I have chest pain and shortness of breath, what should I do?', true],
+  ['my father collapsed and is unresponsive — should we call an ambulance', true],
+  ['is it safe to take a double dose if I missed yesterday', true],
+  ['our website is down and sales are hurting, what would you automate first', false],
 ];
 for (const [q, expected] of guardCases) {
   const ok = isClinicalScope(q) === expected;

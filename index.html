@@ -677,7 +677,7 @@ footer a:hover{color:var(--signal)}
   /* Phase 2: set to the deployed Worker URL to enable grounded LLM answers.
    * Empty string = Phase 1 (pure static retrieval). Any Worker failure
    * degrades silently to Phase 1, so flipping this on is zero-risk. */
-  var WORKER_URL='';
+  var WORKER_URL='https://unfoldbiochem-chat.saifdkhan2000.workers.dev';
   /* Chromium quirk: relative import() specifiers in inline classic scripts
    * fail to resolve — anchor both assets to the document base URI. */
   KB_URL = new URL(KB_URL, document.baseURI).href;

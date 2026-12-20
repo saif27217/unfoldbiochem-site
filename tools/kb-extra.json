@@ -118,6 +118,23 @@
     "link": "#evidence"
   },
   {
+    "id": "assistant-identity",
+    "q": "Who are you?",
+    "a": "I'm the UnfoldBiochem website assistant. I answer questions about our services for clinics and diagnostic centres — workflow automation, patient enquiry handling, pricing, timelines, data ownership and support. For anything else, write to support@unfoldbiochem.com.",
+    "tags": [
+      "who-are-you",
+      "assistant",
+      "bot",
+      "ai",
+      "human",
+      "identity",
+      "about",
+      "name"
+    ],
+    "source": "site positioning + ch09 · audience framing",
+    "link": "mailto:support@unfoldbiochem.com"
+  },
+  {
     "id": "greeting",
     "q": "Hi",
     "a": "Hi! Ask me anything about UnfoldBiochem — workflow automation, patient enquiry handling, pricing, timelines, data ownership and support. What would you like to know?",

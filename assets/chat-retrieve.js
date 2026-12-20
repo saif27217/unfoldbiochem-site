@@ -27,6 +27,7 @@ export const STOPWORDS = new Set([
   'weren','haven','hasn','hadn',
   // conversational filler + site noise
   'hi','hello','hey','please','thanks','thank','ok','okay','yes','yeah','nope',
+  'good','morning','afternoon','evening',
   'tell','say','says','talk','speak','else','much','many','anything','something',
   'nothing','everything','kind','sort','way','get','got','give','like','want',
   'unfoldbiochem','unfold','website','site','page','assistant','chat','question',
@@ -64,6 +65,24 @@ export function reduceQuery(q) {
     }
   }
   return out;
+}
+
+/* Opener intents: pure openers ("hi", "who are you", "are you a bot",
+ * "good morning") still deserve a real answer. Self-gating: a question with
+ * real content ("hi, how much does it cost?") returns null and goes down the
+ * normal retrieval path. IDENTITY is checked first so "who are you" never
+ * gets the greeting. Content tokens must be identity-vocabulary only for an
+ * identity hit ("are you a bot" -> [bot] ok; "...and how much does it cost"
+ * -> [cost] rejected). */
+const IDENTITY_RE = /\b(?:who|what)\s+(?:are|r)\s+(?:you|u)\b|\bare\s+you\s+(?:a\s+|an\s+)?(?:bot|robot|ai|human|real|person)\b|\bwhat\s+is\s+this\b|\bwho\s+(?:is|are)\s+this\b|\byour\s+name\b/;
+const GREET_RE = /^(?:hi+|hello+|hey+|heya|yo|hola|namaste|greetings|good\s+(?:morning|afternoon|evening)|how\s+(?:are|r)\s+(?:you|u)\b|thanks?(?:\s+you)?|thx|ty|ok(?:ay)?|cool|great|nice|sup)\b/;
+const IDENTITY_OK = new Set(['bot', 'robot', 'ai', 'human', 'real', 'person', 'name', 'this', 'that']);
+export function openerIntent(q) {
+  const s = String(q).toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  const content = reduceQuery(q);
+  if (IDENTITY_RE.test(s) && content.every((t) => IDENTITY_OK.has(t))) return 'identity';
+  if (GREET_RE.test(s) && content.length === 0) return 'greeting';
+  return null;
 }
 
 function wordHit(text, t) {

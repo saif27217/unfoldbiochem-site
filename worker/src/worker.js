@@ -12,7 +12,7 @@
  * Phase 1 static retrieval when this Worker is unreachable.
  */
 import kb from './kb.js';
-import { retrieve, isClinicalScope, reduceQuery, TAU } from './retrieve.js';
+import { retrieve, isClinicalScope, openerIntent, TAU } from './retrieve.js';
 
 const ALLOWED_ORIGINS = [
   'https://discover.unfoldbiochem.com',
@@ -147,8 +147,6 @@ export default {
       }
     }
 
-    if (!env.GROQ_API_KEY) return json({ ok: false, error: 'server_not_configured' }, 500, origin);
-
     // Body cap: declared length first, then actual read (chunked bodies).
     const declared = Number(request.headers.get('content-length') || 0);
     if (declared > MAX_BODY) return json({ ok: false, error: 'body_too_large' }, 413, origin);
@@ -180,12 +178,19 @@ export default {
 
     // Server-side retrieval (same module + KB the site uses).
     const out = retrieve(kb, question, prevIds);
-    // Greetings / content-less openers ("Hi", "thanks"): answer from the
-    // greeting entry instead of burning a Groq call on guaranteed NOT_COVERED.
-    if (reduceQuery(question).length === 0 && !out.reused) {
-      const g = kb.entries.find((e) => e.id === 'greeting');
-      if (g) return json({ ok: true, answer: g.a, sources: [{ id: g.id, source: g.source }] }, 200, origin);
+    // Pure openers ("who are you", "hi"): answer from the matching KB entry
+    // instead of burning a Groq call on guaranteed NOT_COVERED. openerIntent
+    // is self-gating; real questions return null and go down the normal path.
+    const intent = openerIntent(question);
+    if (intent) {
+      const e = kb.entries.find((x) => x.id === (intent === 'identity' ? 'assistant-identity' : 'greeting'));
+      if (e) return json({ ok: true, answer: e.a, sources: [{ id: e.id, source: e.source }] }, 200, origin);
     }
+
+    // Groq key needed only from here on — openers and clinical-scope answers
+    // above work even if the key is missing or rotated out.
+    if (!env.GROQ_API_KEY) return json({ ok: false, error: 'server_not_configured' }, 500, origin);
+
     const top = out.results[0];
     const confident = out.results.filter((r) => r.score >= 1);
     const excerpts = top && top.score >= TAU ? buildExcerpts(confident) : '(no confident excerpts)';

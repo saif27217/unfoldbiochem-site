@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { retrieve, TAU, isClinicalScope } from '../assets/chat-retrieve.js';
+import { retrieve, TAU, isClinicalScope, openerIntent } from '../assets/chat-retrieve.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const kb = JSON.parse(readFileSync(join(root, 'assets/chat-kb.json'), 'utf8'));
@@ -119,6 +119,30 @@ const guardCases = [
 for (const [q, expected] of guardCases) {
   const ok = isClinicalScope(q) === expected;
   console.log(`${ok ? 'PASS' : 'FAIL'}  guard   "${q}" -> clinical=${isClinicalScope(q)} (want ${expected})`);
+  ok ? pass++ : fail++;
+}
+
+// opener intents (zero-content-token questions): identity must never get the
+// greeting — "who are you" -> "Hi!" was a live complaint (2026-12-20).
+const INTENT_CASES = [
+  ['who are you', 'identity'],
+  ['Hello, who are you?', 'identity'],
+  ['What are you?', 'identity'],
+  ['are you a bot', 'identity'],
+  ['what is this', 'identity'],
+  ['your name', 'identity'],
+  ['hi', 'greeting'],
+  ['hello there', 'greeting'],
+  ['thanks', 'greeting'],
+  ['how are you', 'greeting'],
+  ['good morning', 'greeting'],
+  ['how much does it cost', null],
+  ['can you automate patient reports', null],
+  ['what is the capital of france', null],
+];
+for (const [q, expected] of INTENT_CASES) {
+  const ok = openerIntent(q) === expected;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  intent  "${q}" -> ${openerIntent(q)} (want ${expected})`);
   ok ? pass++ : fail++;
 }
 

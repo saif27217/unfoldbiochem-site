@@ -96,7 +96,7 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
     }
 
-    if (url.pathname === '/' || url.pathname === '/health') {
+    if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/health')) {
       return json({ ok: true, service: 'unfoldbiochem-chat', mode: 'phase2', entries: kb.entries.length }, 200, origin);
     }
 

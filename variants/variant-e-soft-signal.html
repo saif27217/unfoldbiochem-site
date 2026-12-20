@@ -816,7 +816,7 @@ footer a:hover{color:var(--signal)}
     var ctrl=new AbortController();
     var to=setTimeout(function(){ ctrl.abort(); },15000);
     try{
-      var res=await fetch(WORKER_URL,{
+      var res=await fetch(WORKER_URL+'/chat',{
         method:'POST', signal:ctrl.signal,
         headers:{'Content-Type':'application/json'},
         body:JSON.stringify({question:q, history:hist.slice(-4), prevIds:prevIds})

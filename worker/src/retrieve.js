@@ -131,8 +131,8 @@ export function isClinicalScope(question) {
   // Business-context exemptions: clinical vocabulary describing the visitor's
   // own lab operations is not a request for medical advice.
   const stripped = String(question)
-    .replace(/diagnostic\s+(centre|center|lab|laborator\w*|clinic\w*|hospital\w*|chain|business|suite|network|test\w*)\b/gi, ' ')
-    .replace(/clinical\s+(lab|laborator\w*|chemistry|biochemistry|patholog\w*|sample\w*|workflow|software|system\w*|solution\w*|platform\w*|suite|centre|center|business)\b/gi, ' ')
+    .replace(/diagnostic\s+(centres?|centers?|lab\w*|laborator\w*|clinic\w*|hospital\w*|chain\w*|business|suites?|network\w*|test\w*)\b/gi, ' ')
+    .replace(/clinical\s+(lab\w*|laborator\w*|chemistry|biochemistry|patholog\w*|sample\w*|workflow\w*|software\w*|system\w*|solution\w*|platform\w*|suites?|centres?|centers?|business)\b/gi, ' ')
     .replace(/\be-?prescription\s+(software|module\w*|workflow|system\w*|solution\w*|platform\w*|management)\b/gi, ' ')
     .replace(/blood\s+tests?\s+(on|using|via|with|from|analy[sz]er\w*|machine\w*|equipment|automated)\b/gi, ' ');
   const CLINICAL = /\b(clinical|diagnos\w*|medic\w*|medicinat\w*|disease\w*|treatment|therap\w*|medicine|symptom\w*|doctor|prescri\w+|drug\w*|dose|dosage|diabet\w*|cancer|tumou?r|infection\w*|virus|bacteria\w*|fracture|blood\s+test\w*|patient\s+(report|result|condition)|health\s+(issue|problem|advice)|pregnan\w*|fertilit\w*|menstruat\w*|conceive\w*|conception|miscarriage|abortif\w*|fever\w*|ivf|chest\s+pain|stomach\s+pain|abdominal\s+pain|severe\s+pain|acute\s+pain|headache|shortness\s+of\s+breath|difficulty\s+breathing|breathless|unconsciou\w*|seizure\w*|epileps\w*|stroke|overdose|poison\w*|bleed\w*|haemorrhag\w*|hemorrhag\w*|heart\s+attack|cardiac\s+arrest|suicide|self-?harm|ambulance|trauma|injur\w*)\b/i;

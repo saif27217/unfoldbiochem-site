@@ -93,6 +93,12 @@ const guardCases = [
   ['my father collapsed and is unresponsive — should we call an ambulance', true],
   ['is it safe to take a double dose if I missed yesterday', true],
   ['our website is down and sales are hurting, what would you automate first', false],
+  // plural business-context forms (2026-12-19: live probe caught
+  // "diagnostic centres" slipping past the singular-only exemption)
+  ['What does UnfoldBiochem do for diagnostic centres?', false],
+  ['what do you automate for diagnostic centres', false],
+  ['we run clinical labs and want automation — where do we start', false],
+  ['my patient has a chest pain and shortness of breath', true],
 ];
 for (const [q, expected] of guardCases) {
   const ok = isClinicalScope(q) === expected;

@@ -463,6 +463,23 @@
    ],
    "source": "site · services + ch02 · claim boundaries",
    "link": "#evidence"
+  },
+  {
+   "id": "greeting",
+   "q": "Hi",
+   "a": "Hi! Ask me anything about UnfoldBiochem — workflow automation, patient enquiry handling, pricing, timelines, data ownership and support. What would you like to know?",
+   "tags": [
+    "hi",
+    "hello",
+    "hey",
+    "greeting",
+    "greetings",
+    "namaste",
+    "start",
+    "good-morning"
+   ],
+   "source": "site · greeting",
+   "link": "#faq"
   }
  ]
 }

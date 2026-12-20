@@ -26,6 +26,7 @@ const GOLDEN = [
   ['is the first call free', 'snapshot-free'],
   ['how do i contact you', 'contact'],
   ['can you guarantee results', 'faq16'],
+  ['hi', '__fallback__'],
   ['what are your support hours', 'faq21'],
   ['can we cancel', 'faq22'],
   ['what if we stop working together', 'faq23'],

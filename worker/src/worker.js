@@ -12,7 +12,7 @@
  * Phase 1 static retrieval when this Worker is unreachable.
  */
 import kb from './kb.js';
-import { retrieve, isClinicalScope, TAU } from './retrieve.js';
+import { retrieve, isClinicalScope, reduceQuery, TAU } from './retrieve.js';
 
 const ALLOWED_ORIGINS = [
   'https://discover.unfoldbiochem.com',
@@ -179,6 +179,12 @@ export default {
 
     // Server-side retrieval (same module + KB the site uses).
     const out = retrieve(kb, question, prevIds);
+    // Greetings / content-less openers ("Hi", "thanks"): answer from the
+    // greeting entry instead of burning a Groq call on guaranteed NOT_COVERED.
+    if (reduceQuery(question).length === 0 && !out.reused) {
+      const g = kb.entries.find((e) => e.id === 'greeting');
+      if (g) return json({ ok: true, answer: g.a, sources: [{ id: g.id, source: g.source }] }, 200, origin);
+    }
     const top = out.results[0];
     const confident = out.results.filter((r) => r.score >= 1);
     const excerpts = top && top.score >= TAU ? buildExcerpts(confident) : '(no confident excerpts)';

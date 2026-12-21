@@ -6,9 +6,11 @@
 // globalThis.fetch; KB load from GitHub passes through.
 const realFetch = globalThis.fetch;
 let groqCalls = [];
+let leadPosts = [];  // lead-sink POSTs {body, secret}
 let convPosts = [];   // {body, secret, ua}
 let convGets = [];    // urls
 let mockSeed = [];    // history returned by the conv-get stub
+let leadResp = null;  // custom groq {answer, lead} payload for lead-flow tests
 let mode = 'ok';
 globalThis.fetch = async (url, opts) => {
   const u = String(url);
@@ -23,9 +25,14 @@ globalThis.fetch = async (url, opts) => {
       { status: 429, headers: { 'x-ratelimit-reset-requests': '6h12m3.5s' } });
     if (mode === '401') return new Response(JSON.stringify({}), { status: 401 });
     if (mode === 'never') return new Promise(() => {}); // hang — proves the call was never made
+    const leadPayload = leadResp || { answer: 'Mock answer: our services span workflow automation and messaging.', lead: null };
     return new Response(JSON.stringify({
-      choices: [{ message: { content: JSON.stringify({ answer: 'Mock answer: our services span workflow automation and messaging.', lead: null }) } }],
+      choices: [{ message: { content: JSON.stringify(leadPayload) } }],
     }), { status: 200 });
+  }
+  if (u.includes('ub-lead-sink-mock')) {
+    leadPosts.push({ body: JSON.parse(String(opts.body || '{}')), secret: opts.headers['x-ub-lead-secret'] });
+    return new Response('{"ok":true}');
   }
   if (u.includes('ub-conv-sink-mock')) {
     convPosts.push({ body: JSON.parse(String(opts.body || '{}')), secret: opts.headers['x-ub-lead-secret'], ua: opts.headers['User-Agent'] });
@@ -219,6 +226,87 @@ mode = 'ok'; quotaReset(); groqCalls = [];
   ok('window: 14 turns -> last 12 forwarded (h09q..h14a in, h08a and earlier out)',
     groqCalls.length === 1 && b.includes('h09q') && b.includes('h14q') && !b.includes('h08a') && !b.includes('h01q'),
     `calls=${groqCalls.length} h09q=${b.includes('h09q')} h14q=${b.includes('h14q')} h08a=${b.includes('h08a')} h01q=${b.includes('h01q')}`);
+}
+
+/* ── 13. Ten-message email collection + no-estimate rule (Sak 2026-12-21) ──
+ * Per-sid answered-exchange counter in KV (ub:turns:<sid>): >= 10 the model is
+ * told to ask for an email (EMAIL_ASK_NOTE in the prompt); email on file
+ * (ub:email:<sid>) or past the 15-message hard cap -> fixed continue-over-email
+ * reply with zero Groq calls. Extracted lead emails are stored in KV (30d) and
+ * POSTed to the lead sink (n8n -> Website Leads sheet col M). The system prompt
+ * bans quoting estimates over chat (proposal path only). */
+const mkKV = (seed = {}) => { const m = new Map(Object.entries(seed)); return {
+  get: async (k) => (m.has(k) ? m.get(k) : null),
+  put: async (k, v) => { m.set(k, String(v)); },
+  _m: m,
+}; };
+{ // 10th answered exchange -> EMAIL_ASK_NOTE appended to the system prompt
+  const kv = mkKV({ 'ub:turns:mockem10': '9' });
+  groqCalls = [];
+  const r = await chat({ question: 'What services do you offer for clinical labs?', sid: 'mockem10' }, { UB_RL: kv });
+  ok('ask-note fires at 10 answered exchanges', r.status === 200 && r.d.ok &&
+    groqCalls.length === 1 && groqCalls[0].body.includes('[runtime] This visitor has exchanged 10 or more messages'));
+}
+{ // below the threshold: no email ask
+  const kv = mkKV({ 'ub:turns:mockem08': '8' });
+  groqCalls = [];
+  await chat({ question: 'What services do you offer for clinical labs?', sid: 'mockem08' }, { UB_RL: kv });
+  ok('no email ask before 10 exchanges', groqCalls.length === 1 && !groqCalls[0].body.includes('[runtime] This visitor has exchanged 10 or more messages'));
+}
+{ // email on file -> fixed reply, zero Groq calls
+  const kv = mkKV({ 'ub:email:mockem12': 'visitor@example.com' });
+  groqCalls = [];
+  const r = await chat({ question: 'Can you tell me more about your automation services?', sid: 'mockem12' }, { UB_RL: kv });
+  ok('email on file -> continue-over-email reply, no Groq', r.status === 200 && r.d.ok &&
+    /email|written|reply/i.test(r.d.answer) && groqCalls.length === 0);
+}
+{ // hard cap (16th exchange, no email yet) -> fixed reply, zero Groq calls
+  const kv = mkKV({ 'ub:turns:mockem16': '15' });
+  groqCalls = [];
+  const r = await chat({ question: 'What is your experience with COBAS analyzers?', sid: 'mockem16' }, { UB_RL: kv });
+  ok('hard cap past 15 exchanges -> fixed reply, no Groq', r.status === 200 && r.d.ok &&
+    /email/i.test(r.d.answer) && groqCalls.length === 0);
+}
+{ // visitor replies with email -> extracted into lead, KV ub:email set, sink POSTed
+  const kv = mkKV();
+  groqCalls = []; leadPosts = [];
+  leadResp = { answer: 'Thank you — we will continue over email shortly.', lead: {
+    visitor_type: 'client', organisation_type: 'diagnostic_lab', organisation_name: 'Mock Lab',
+    primary_problem: 'QC turnaround', current_process: 'manual', business_impact: 'delays',
+    interested_service: 'automation', purchase_intent: 'evaluating', next_step: 'email follow-up',
+    email: 'visitor@example.com', lead_status: 'human_follow_up',
+  } };
+  const r = await chat({ question: 'Sure, my email is visitor@example.com', sid: 'mockem17' },
+    { UB_RL: kv, LEAD_WEBHOOK_URL: 'https://ub-lead-sink-mock/webhook', LEAD_WEBHOOK_SECRET: 's3cret' });
+  await sleep(150); // waitUntil fired
+  leadResp = null;
+  ok('extracted email -> KV ub:email (30d) + lead sink POST', r.status === 200 && r.d.ok &&
+    kv._m.get('ub:email:mockem17') === 'visitor@example.com' &&
+    leadPosts.length === 1 && leadPosts[0].body.email === 'visitor@example.com' &&
+    leadPosts[0].body.session_id === 'mockem17' && leadPosts[0].secret === 's3cret');
+}
+{ // malformed email in lead -> stored empty, no KV key
+  const kv = mkKV();
+  groqCalls = []; leadPosts = [];
+  leadResp = { answer: 'Noted.', lead: {
+    visitor_type: 'client', organisation_type: '', organisation_name: '',
+    primary_problem: '', current_process: '', business_impact: '',
+    interested_service: '', purchase_intent: '', next_step: '',
+    email: 'not-an-email', lead_status: 'exploring',
+  } };
+  await chat({ question: 'My email is not-an-email', sid: 'mockem18' },
+    { UB_RL: kv, LEAD_WEBHOOK_URL: 'https://ub-lead-sink-mock/webhook', LEAD_WEBHOOK_SECRET: 's3cret' });
+  await sleep(150);
+  leadResp = null;
+  ok('malformed email dropped (no KV key, sink email empty)',
+    !kv._m.has('ub:email:mockem18') && leadPosts.length === 1 && leadPosts[0].body.email === '');
+}
+{ // no-estimate rule baked into the system prompt
+  groqCalls = [];
+  await chat({ question: 'What services do you offer for clinical labs?' });
+  const sys = groqCalls[0].body;
+  ok('system prompt bans estimate quoting over chat',
+    sys.includes("We don't provide estimates over chat") && sys.includes('Never claim you can give an estimate'));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

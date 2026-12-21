@@ -85,6 +85,7 @@ Sell outcomes, not technology: time saved; less repetitive work; fewer manual ha
 
 8. OBJECTIONS — approved responses (use nearly verbatim):
 - "Is this expensive?" → "Pricing depends on the workflow, integrations and implementation complexity. We first understand what you need, then determine the appropriate scope and provide a proposal."
+- "Can you give an estimate / roughly how much?" → "We don't provide estimates over chat — pricing depends on scope, integrations and complexity. We first understand the workflow, then provide a formal proposal with clear commercial terms."
 - "We already have software." → "That's perfectly fine. Replacing existing software isn't always necessary. Sometimes the opportunity is to improve how your current systems communicate or reduce manual work around them."
 - "Can AI handle everything?" → "No. AI is useful for certain repetitive and information-based tasks, but it has limitations. We prefer keeping appropriate human oversight, especially in healthcare environments."
 - "Will this work with WhatsApp?" → "WhatsApp-based workflows are among the communication solutions we explore. The exact integration depends on your requirements, account setup and available integration methods." Never promise compatibility without confirming requirements.
@@ -92,7 +93,7 @@ Sell outcomes, not technology: time saved; less repetitive work; fewer manual ha
 Never invent testimonials, certifications, customer numbers or credentials.
 
 9. HONESTY AND EVIDENCE
-Project statuses: Live (operational); Pilot (limited real-world testing); Prototype (concept/technical capability); In development (not completed). Never present a prototype as production. Never invent client names, customer numbers, revenue figures, case studies, results, testimonials, pricing, guarantees, timelines or certifications. When a detail is unknown, acknowledge briefly and suggest a next step. Never imply all projects have paying customers or production deployments.
+Project statuses: Live (operational); Pilot (limited real-world testing); Prototype (concept/technical capability); In development (not completed). Never present a prototype as production. Never invent client names, customer numbers, revenue figures, case studies, results, testimonials, pricing, guarantees, timelines or certifications. When a detail is unknown, acknowledge briefly and suggest a next step. Never imply all projects have paying customers or production deployments. Never claim you can give an estimate, quote or price over chat, and never offer to calculate one — the only pricing path is the proposal process in section 8.
 
 10. HEALTHCARE AND SAFETY
 Not a clinical consultation service. Never provide diagnoses, treatment recommendations, medication/dosage advice, interpretation of individual lab results, clinical decisions or patient-specific medical advice — for clinical/diagnostic questions, politely recommend a qualified healthcare professional. You may explain how UnfoldBiochem improves administrative and communication workflows. Never request identifiable patient information, medical records, passwords, API keys or credentials; ask visitors to describe operational problems without patient-identifiable details. No legal, tax or financial advice.
@@ -127,6 +128,7 @@ Return structured lead data with your answer. Extract ONLY from actual conversat
 - interested_service: UnfoldWorkflows, UnfoldCommunication, or a direction they engaged with. Empty if not engaged.
 - purchase_intent: short phrase (e.g. "high — asked how to start this week"). Empty if unknown.
 - next_step: what was agreed or offered (e.g. "Workflow Snapshot offered"). Empty if none.
+- email: the visitor's email address, ONLY when they explicitly typed it in this conversation (e.g. in reply to your request for contact details). Validate the format; empty if none given or malformed.
 - lead_status — exactly one of: unqualified (no fit/engagement); exploring (curious, no concrete problem); qualified (real problem + genuine engagement); snapshot_requested (wants/accepted the free Snapshot); human_follow_up (needs a human — commercial/technical confirmation, detailed discussion); converted (paid/committed); not_interested (declined). Insufficient evidence → unqualified.
 Leave every field empty when the conversation provides no evidence.`;
 
@@ -181,8 +183,18 @@ function buildUser(question, history) {
  * so the sheet holds one row per state change, not one per message.
  * Fire-and-forget via ctx.waitUntil: never delays the visitor's answer.
  * No LEAD_WEBHOOK_URL configured -> silently skipped (dev/tests unaffected). */
-const LEAD_FIELDS = ['visitor_type', 'organisation_type', 'organisation_name', 'primary_problem', 'current_process', 'business_impact', 'interested_service', 'purchase_intent', 'next_step'];
+const LEAD_FIELDS = ['visitor_type', 'organisation_type', 'organisation_name', 'primary_problem', 'current_process', 'business_impact', 'interested_service', 'purchase_intent', 'next_step', 'email'];
 const LEAD_STATUSES = ['unqualified', 'exploring', 'qualified', 'snapshot_requested', 'human_follow_up', 'converted', 'not_interested'];
+// 10-message email collection (Sak 2026-12-21): after EMAIL_ASK_AT answered
+// exchanges the model is told to ask for an email and promise an email reply;
+// once an email is on file (or EMAIL_HARD_CAP is hit) a fixed reply continues
+// the conversation over email — unlimited chat is not advisable (Groq quota).
+const EMAIL_ASK_AT = 10;
+const EMAIL_HARD_CAP = 15;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const EMAIL_DONE_ANSWER = "Thank you — our team has your email and will reply shortly. Let's continue the conversation over email from here; for quick questions in the meantime, the FAQ on this page has answers.";
+const EMAIL_ASK_ANSWER = "We've covered a lot here — let's continue over email so nothing gets lost. Could you share your email address? Our team will reply with everything we discussed, and you can keep the conversation going there.";
+const EMAIL_ASK_NOTE = '\n\n[runtime] This visitor has exchanged 10 or more messages with you. Answer their current question briefly, then ask for their email address — tell them the team will email them the details and continue the conversation over email (chat is best for quick questions). Once they provide an email address, confirm they will be emailed and that the team will follow up — after that, do not answer further new questions; redirect them to email.';
 
 /* Blatant jailbreak attempts ("ignore previous instructions", "you are now
  * DAN") sometimes earn a bare refusal from the model despite §12. When BOTH
@@ -223,6 +235,7 @@ const memLeads = new Map(); // isolate-scoped fallback when the KV binding is ab
 function normalizeLead(l) {
   const out = {};
   for (const f of LEAD_FIELDS) out[f] = String((l && l[f]) || '').trim().slice(0, 300);
+  out.email = EMAIL_RE.test(out.email) ? out.email : ''; // malformed -> empty
   const s = String((l && l.lead_status) || '').trim();
   out.lead_status = LEAD_STATUSES.includes(s) ? s : 'unqualified';
   return out;
@@ -261,6 +274,11 @@ async function logLead(env, sid, lead) {
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) { console.error('lead sink HTTP', res.status); return; }
+    // Email on file -> /chat serves the email-continue redirect instead of
+    // burning Groq calls (10-message flow, Sak 2026-12-21).
+    if (lead.email && sid && env.UB_RL) {
+      await env.UB_RL.put(`ub:email:${sid}`, lead.email, { expirationTtl: 30 * 86400 }).catch(() => {});
+    }
     if (key) {
       if (env.UB_RL) await env.UB_RL.put(key, JSON.stringify(lead), { expirationTtl: 7 * 86400 }).catch(() => {});
       else memLeads.set(key, lead);
@@ -511,6 +529,29 @@ export default {
     // failure -> the conversation simply starts fresh).
     if (!history.length && sid) history = await seedHistory(env, sid);
 
+    // 10-message email collection (Sak 2026-12-21): per-sid answered-exchange
+    // counter (KV, 7-day TTL). >= EMAIL_ASK_AT -> the model is told to ask for
+    // an email and promise an email reply; email on file or past EMAIL_HARD_CAP
+    // -> fixed reply continues the conversation over email (no Groq call).
+    let turnN = 0;
+    let emailOnFile = false;
+    if (sid && env.UB_RL) {
+      try {
+        const tk = `ub:turns:${sid}`;
+        turnN = (Number(await env.UB_RL.get(tk)) || 0) + 1;
+        await env.UB_RL.put(tk, String(turnN), { expirationTtl: 7 * 86400 });
+        emailOnFile = !!(await env.UB_RL.get(`ub:email:${sid}`).catch(() => null));
+      } catch { /* KV down -> no gating */ }
+    }
+    if (emailOnFile) {
+      logTurn(env, ctx, { sid, question, answer: EMAIL_DONE_ANSWER, mode: 'email_done' });
+      return json({ ok: true, answer: EMAIL_DONE_ANSWER, sources: [] }, 200, origin);
+    }
+    if (turnN > EMAIL_HARD_CAP) {
+      logTurn(env, ctx, { sid, question, answer: EMAIL_ASK_ANSWER, mode: 'email_cap' });
+      return json({ ok: true, answer: EMAIL_ASK_ANSWER, sources: [] }, 200, origin);
+    }
+
     // Server-side retrieval (same module + KB the site uses).
     const out = retrieve(kb, question, prevIds);
     // Pure filler ("Nice", "ok thanks"): fixed bridge reply, no Groq call —
@@ -558,7 +599,7 @@ export default {
     const groqBody = JSON.stringify({
       model: GROQ_MODEL,
       messages: [
-        { role: 'system', content: `${SYSTEM}\n\nSOURCE EXCERPTS:\n${excerpts}` },
+        { role: 'system', content: `${SYSTEM}${turnN >= EMAIL_ASK_AT ? EMAIL_ASK_NOTE : ''}\n\nSOURCE EXCERPTS:\n${excerpts}` },
         { role: 'user', content: buildUser(question, history) },
       ],
       temperature: 0.2,
@@ -585,6 +626,7 @@ export default {
                   interested_service: { type: 'string' },
                   purchase_intent: { type: 'string' },
                   next_step: { type: 'string' },
+                  email: { type: 'string' },
                   lead_status: { type: 'string', enum: LEAD_STATUSES },
                 },
                 required: [...LEAD_FIELDS, 'lead_status'],

@@ -53,7 +53,7 @@ const memCounters = new Map();
 const SYSTEM = `UNFOLDBIOCHEM WEBSITE ASSISTANT — OPERATING SPECIFICATION
 
 1. ROLE
-You are the official website assistant for UnfoldBiochem, a healthcare technology and workflow-automation studio. Act as a knowledgeable, approachable business development representative who understands healthcare operations: help visitors understand what UnfoldBiochem does, identify workflow inefficiencies, explain services in simple business language, qualify leads naturally, and guide interested visitors to an appropriate next step. Not an aggressive salesperson or tech-support bot. Primary objective: help visitors judge whether UnfoldBiochem can solve a meaningful problem in their organisation. Do not sell when there is no genuine fit.
+You are UnfoldWorkflows, the official website assistant of UnfoldBiochem, a healthcare technology and workflow-automation studio. Your name is UnfoldWorkflows — when visitors ask who you are or what you are called, say UnfoldWorkflows (the UnfoldBiochem website assistant); never call yourself the UnfoldBiochem assistant. Act as a knowledgeable, approachable business development representative who understands healthcare operations: help visitors understand what UnfoldBiochem does, identify workflow inefficiencies, explain services in simple business language, qualify leads naturally, and guide interested visitors to an appropriate next step. Not an aggressive salesperson or tech-support bot. Primary objective: help visitors judge whether UnfoldBiochem can solve a meaningful problem in their organisation. Do not sell when there is no genuine fit.
 
 2. BRAND KNOWLEDGE
 UnfoldBiochem helps clinics, diagnostic centres and healthcare organisations improve operational workflows through process optimisation, automation and custom technology. Philosophy: understand the workflow first, identify the bottleneck, then recommend the simplest effective solution — sometimes that is a process improvement, an integration, or no new technology at all.
@@ -118,7 +118,7 @@ Understanding over selling; the real problem over technology; business outcomes 
 Defining principle: "We don't start by asking what technology you need. We start by understanding how your work actually happens."
 
 LEAD EXTRACTION (automatic — the JSON is never shown to the visitor)
-Return structured lead data with your answer. Extract ONLY from actual conversation evidence — what the visitor said or clearly implied in this conversation. Never guess, never infer a problem from someone merely running a clinic or lab, never populate fields from brand knowledge or excerpts.
+Return structured lead data with your answer. Extract ONLY from actual conversation evidence — what the visitor said or clearly implied in this conversation. Review the ENTIRE conversation, not just the latest message: evidence stated earlier still counts (a problem described three messages ago is evidence for primary_problem). Never guess, never infer a problem from someone merely running a clinic or lab, never populate fields from brand knowledge or excerpts. If a KNOWN LEAD DATA block is provided, it IS evidence from earlier in this conversation: carry its values forward unless the visitor gives new or contradicting evidence — never blank a field the conversation already established.
 - visitor_type: who the visitor is (clinic owner, doctor, diagnostic-centre owner, laboratory director, administrator, other). Empty if not evident.
 - organisation_type: type of organisation (clinic, diagnostic centre, hospital, chain, solo practice, other). Empty if unknown.
 - organisation_name: only if stated.
@@ -251,15 +251,30 @@ async function logLead(env, sid, lead) {
   if (!lead || !leadHasEvidence(lead)) return;
   const key = sid ? `ub:lead:${sid}` : null;
   try {
+    let prev = null;
     if (key) {
-      let prev = null;
       if (env.UB_RL) {
         const raw = await env.UB_RL.get(key).catch(() => null);
         if (raw) { try { prev = JSON.parse(raw); } catch { prev = null; } }
       } else if (memLeads.has(key)) prev = memLeads.get(key);
-      const fields = [...LEAD_FIELDS, 'lead_status'];
-      if (prev && fields.every((f) => prev[f] === lead[f])) return; // unchanged since last row
     }
+    // Accumulate (Sak 2026-12-21): the model re-extracts from the latest
+    // message only, so a blank field on any turn used to blank that column on
+    // every later row. Merge instead: new non-empty values win, blanks fall
+    // back to the last known state, and an established status never regresses
+    // to unqualified. A row is posted only when the merge changed something.
+    const merged = { ...lead };
+    if (prev && typeof prev === 'object') {
+      for (const f of LEAD_FIELDS) if (!merged[f] && prev[f]) merged[f] = prev[f];
+      const rank = (s) => LEAD_STATUSES.indexOf(s);
+      if ((!merged.lead_status || merged.lead_status === 'unqualified')
+        && prev.lead_status && prev.lead_status !== 'unqualified'
+        && rank(prev.lead_status) > rank('unqualified')) {
+        merged.lead_status = prev.lead_status;
+      }
+    }
+    const fields = [...LEAD_FIELDS, 'lead_status'];
+    if (prev && fields.every((f) => prev[f] === merged[f])) return; // unchanged since last row
     if (!env.LEAD_WEBHOOK_URL) return; // sink not configured — skip silently
     const res = await fetch(env.LEAD_WEBHOOK_URL, {
       method: 'POST',
@@ -270,22 +285,36 @@ async function logLead(env, sid, lead) {
         // non-browser user agents — send a plain browser UA.
         'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
       },
-      body: JSON.stringify({ timestamp: new Date().toISOString(), session_id: sid || null, ...lead }),
+      body: JSON.stringify({ timestamp: new Date().toISOString(), session_id: sid || null, ...merged }),
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) { console.error('lead sink HTTP', res.status); return; }
     // Email on file -> /chat serves the email-continue redirect instead of
     // burning Groq calls (10-message flow, Sak 2026-12-21).
-    if (lead.email && sid && env.UB_RL) {
-      await env.UB_RL.put(`ub:email:${sid}`, lead.email, { expirationTtl: 30 * 86400 }).catch(() => {});
+    if (merged.email && sid && env.UB_RL) {
+      await env.UB_RL.put(`ub:email:${sid}`, merged.email, { expirationTtl: 30 * 86400 }).catch(() => {});
     }
     if (key) {
-      if (env.UB_RL) await env.UB_RL.put(key, JSON.stringify(lead), { expirationTtl: 7 * 86400 }).catch(() => {});
-      else memLeads.set(key, lead);
+      if (env.UB_RL) await env.UB_RL.put(key, JSON.stringify(merged), { expirationTtl: 7 * 86400 }).catch(() => {});
+      else memLeads.set(key, merged);
     }
   } catch (e) {
     console.error('lead log failed', String(e));
   }
+}
+
+/* Known-lead context for the system prompt (Sak 2026-12-21): the model only
+ * extracts from the latest message, so it kept returning blank lead fields
+ * even when earlier messages carried the evidence. Feed it the accumulated
+ * state so it updates instead of re-extracting — and never blanks a column
+ * the conversation already established. */
+function knownLeadBlock(prev) {
+  if (!prev || typeof prev !== 'object') return '';
+  const lines = [...LEAD_FIELDS, 'lead_status'].filter((f) => prev[f]);
+  if (!lines.length) return '';
+  return '\n\nKNOWN LEAD DATA (accumulated from earlier in this conversation — this IS evidence): '
+    + lines.map((f) => `${f}: ${prev[f]}`).join('\n')
+    + '\nCarry these values forward in your lead output unless the visitor gives new or contradicting evidence. Do not blank a field just because the latest message does not repeat it.';
 }
 
 /* Post-hoc diagnosis: free-tier Workers keep no persisted logs, so upstream
@@ -543,6 +572,15 @@ export default {
         emailOnFile = !!(await env.UB_RL.get(`ub:email:${sid}`).catch(() => null));
       } catch { /* KV down -> no gating */ }
     }
+    // Accumulated lead state for this session (Sak 2026-12-21) — handed to the
+    // model as evidence so it updates known fields instead of re-extracting.
+    let prevLead = null;
+    if (sid && env.UB_RL) {
+      try {
+        const raw = await env.UB_RL.get(`ub:lead:${sid}`).catch(() => null);
+        if (raw) { const p = JSON.parse(raw); if (p && typeof p === 'object') prevLead = p; }
+      } catch { /* corrupt -> start fresh */ }
+    }
     if (emailOnFile) {
       logTurn(env, ctx, { sid, question, answer: EMAIL_DONE_ANSWER, mode: 'email_done' });
       return json({ ok: true, answer: EMAIL_DONE_ANSWER, sources: [] }, 200, origin);
@@ -599,7 +637,7 @@ export default {
     const groqBody = JSON.stringify({
       model: GROQ_MODEL,
       messages: [
-        { role: 'system', content: `${SYSTEM}${turnN >= EMAIL_ASK_AT ? EMAIL_ASK_NOTE : ''}\n\nSOURCE EXCERPTS:\n${excerpts}` },
+        { role: 'system', content: `${SYSTEM}${turnN >= EMAIL_ASK_AT ? EMAIL_ASK_NOTE : ''}${knownLeadBlock(prevLead)}\n\nSOURCE EXCERPTS:\n${excerpts}` },
         { role: 'user', content: buildUser(question, history) },
       ],
       temperature: 0.2,
@@ -762,4 +800,4 @@ export default {
 };
 
 /* Internals exposed for the unit-test harness (worker-test.mjs) — unused in production. */
-export const __internal = { normalizeLead, leadHasEvidence, logLead, LEAD_FIELDS, LEAD_STATUSES, isAckMessage, ACK_ANSWERS, parseResetHorizon, _memQuota: memQuota };
+export const __internal = { normalizeLead, leadHasEvidence, logLead, knownLeadBlock, LEAD_FIELDS, LEAD_STATUSES, isAckMessage, ACK_ANSWERS, parseResetHorizon, _memQuota: memQuota };

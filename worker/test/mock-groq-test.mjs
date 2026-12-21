@@ -309,5 +309,67 @@ const mkKV = (seed = {}) => { const m = new Map(Object.entries(seed)); return {
     sys.includes("We don't provide estimates over chat") && sys.includes('Never claim you can give an estimate'));
 }
 
+/* ── 14. Lead accumulation (Sak 2026-12-21): a field captured on any turn is
+ * never lost from later rows. logLead merges with the previous state (blank
+ * model output falls back to the last known value), the model is shown the
+ * accumulated KNOWN LEAD DATA block, an established status never regresses to
+ * unqualified, and the merged state dedupes (no row when nothing changed). */
+const LEAD_ENV = (kv) => ({ UB_RL: kv, LEAD_WEBHOOK_URL: 'https://ub-lead-sink-mock/webhook', LEAD_WEBHOOK_SECRET: 's3cret' });
+const blankLead = (over = {}) => ({
+  visitor_type: '', organisation_type: '', organisation_name: '',
+  primary_problem: '', current_process: '', business_impact: '',
+  interested_service: '', purchase_intent: '', next_step: '',
+  email: '', lead_status: 'unqualified', ...over,
+});
+{ // turn 1 captures the problem; turn 2 adds a field; turn 2's row must keep the problem
+  const kv = mkKV();
+  groqCalls = []; leadPosts = [];
+  leadResp = { answer: 'Mock answer.', lead: blankLead({ primary_problem: 'sample tracking backlog', lead_status: 'exploring' }) };
+  await chat({ question: 'We have a sample tracking backlog', sid: 'mockacc01' }, LEAD_ENV(kv));
+  leadResp = { answer: 'Mock answer 2.', lead: blankLead({ next_step: 'send proposal', lead_status: 'exploring' }) };
+  await chat({ question: 'ok, what next?', sid: 'mockacc01' }, LEAD_ENV(kv));
+  await sleep(150);
+  leadResp = null;
+  ok('accumulation: later row keeps previously captured primary_problem',
+    leadPosts.length === 2 && leadPosts[1].body.primary_problem === 'sample tracking backlog' &&
+    leadPosts[1].body.next_step === 'send proposal' && leadPosts[1].body.lead_status === 'exploring',
+    `posts=${leadPosts.length} pp="${leadPosts[1]?.body?.primary_problem}" ns="${leadPosts[1]?.body?.next_step}"`);
+  ok('accumulation: KV holds merged state',
+    JSON.parse(kv._m.get('ub:lead:mockacc01')).primary_problem === 'sample tracking backlog');
+}
+{ // KNOWN LEAD DATA block reaches the model on the next turn
+  const kv = mkKV({ 'ub:lead:mockacc02': JSON.stringify(blankLead({ primary_problem: 'LIMS integration', lead_status: 'exploring' })) });
+  groqCalls = []; leadPosts = [];
+  leadResp = { answer: 'Mock.', lead: null };
+  await chat({ question: 'what next?', sid: 'mockacc02' }, { UB_RL: kv });
+  leadResp = null;
+  ok('known-lead block injected into system prompt',
+    groqCalls.length === 1 && groqCalls[0].body.includes('KNOWN LEAD DATA') &&
+    groqCalls[0].body.includes('primary_problem: LIMS integration'),
+    `calls=${groqCalls.length} hasBlock=${groqCalls[0]?.body.includes('KNOWN LEAD DATA')}`);
+}
+{ // status never regresses to unqualified when an established one exists
+  const kv = mkKV();
+  groqCalls = []; leadPosts = [];
+  leadResp = { answer: 'Mock.', lead: blankLead({ primary_problem: 'automation', next_step: 'snapshot', lead_status: 'snapshot_requested' }) };
+  await chat({ question: 'lets do the snapshot', sid: 'mockacc03' }, LEAD_ENV(kv));
+  leadResp = { answer: 'Mock 2.', lead: blankLead({ next_step: 'ok' }) }; // unqualified incoming
+  await chat({ question: 'ok, and what else is included?', sid: 'mockacc03' }, LEAD_ENV(kv));
+  await sleep(150);
+  leadResp = null;
+  ok('status never regresses to unqualified',
+    leadPosts.length === 2 && leadPosts[1].body.lead_status === 'snapshot_requested',
+    `posts=${leadPosts.length} st=${leadPosts[1]?.body?.lead_status}`);
+}
+{ // merged state identical to prev -> no new row (no sheet spam)
+  const kv = mkKV({ 'ub:lead:mockacc04': JSON.stringify(blankLead({ primary_problem: 'QC backlog', lead_status: 'exploring' })) });
+  groqCalls = []; leadPosts = [];
+  leadResp = { answer: 'Mock.', lead: blankLead({ lead_status: 'exploring' }) }; // merges == prev
+  await chat({ question: 'still thinking about it', sid: 'mockacc04' }, LEAD_ENV(kv));
+  await sleep(150);
+  leadResp = null;
+  ok('merge dedupe: no new row when nothing changed', leadPosts.length === 0, `posts=${leadPosts.length}`);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

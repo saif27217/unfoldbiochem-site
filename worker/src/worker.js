@@ -716,7 +716,13 @@ export default {
           break;
         }
         console.error('groq upstream error', res.status, errBody.slice(0, 400), attempt === 0 ? '(will retry)' : '(final attempt)');
-        if (!GROQ_RETRY_STATUSES.has(res.status)) break; // 400/401/etc: retrying won't help
+        // json_validate_failed is a sampling artifact (the model emits a
+        // minimal reply missing a required field — e.g. a bare refusal on an
+        // injection prompt); one retry of the same prompt usually yields
+        // schema-valid output. Any other 400 (malformed request, auth) won't
+        // be fixed by retrying.
+        const schemaFlake = res.status === 400 && errBody.includes('json_validate_failed');
+        if (!GROQ_RETRY_STATUSES.has(res.status) && !schemaFlake) break; // 400/401/etc: retrying won't help
       } catch (err) {
         clearTimeout(timer);
         res = null;

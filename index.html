@@ -675,13 +675,16 @@ footer a:hover{color:var(--signal)}
   /* ASSET_V busts the 4-hour browser/CDN cache GitHub Pages puts on the
    * widget assets (fixed URL + max-age=14400) — bump on EVERY deploy that
    * changes chat-retrieve.js or chat-kb.json, or visitors run stale code. */
-  var ASSET_V='5';
+  var ASSET_V='6';
   var KB_URL='assets/chat-kb.json?v='+ASSET_V, RET_URL='assets/chat-retrieve.js?v='+ASSET_V,
       STORE='ub-chat', MAXHIST=30, MAIL='support@unfoldbiochem.com';
   /* Phase 2: set to the deployed Worker URL to enable grounded LLM answers.
    * Empty string = Phase 1 (pure static retrieval). Any Worker failure
    * degrades silently to Phase 1, so flipping this on is zero-risk. */
   var WORKER_URL='https://unfoldbiochem-chat.saifdkhan2000.workers.dev';
+  /* Context window sent to the Worker per turn. The Worker also caps at 12 —
+   * keep them in sync when changing. */
+  var HIST_SEND=12;
   /* Chromium quirk: relative import() specifiers in inline classic scripts
    * fail to resolve — anchor both assets to the document base URI. */
   KB_URL = new URL(KB_URL, document.baseURI).href;
@@ -700,8 +703,17 @@ footer a:hover{color:var(--signal)}
   // Stable per-browser session id (lead-capture dedupe); '' when storage is unavailable.
   var SID=(function(){try{var s=localStorage.getItem('ub_sid');if(!s||!/^[A-Za-z0-9_-]{8,64}$/.test(s)){s='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);localStorage.setItem('ub_sid',s);}return s;}catch(e){return '';}})();
 
-  function loadState(){ try{ hist=JSON.parse(sessionStorage.getItem(STORE))||[]; }catch(e){ hist=[]; } }
-  function saveState(){ try{ sessionStorage.setItem(STORE, JSON.stringify(hist.slice(-MAXHIST))); }catch(e){} }
+  function loadState(){
+    try{
+      var s=localStorage.getItem(STORE);
+      if(s){ hist=JSON.parse(s)||[]; return; }
+      /* One-time migration: transcripts lived in sessionStorage (lost on tab
+       * close) before 2026-12-20; adopt any leftover in-place. */
+      var o=sessionStorage.getItem(STORE);
+      if(o){ hist=JSON.parse(o)||[]; saveState(); }
+    }catch(e){ hist=[]; }
+  }
+  function saveState(){ try{ localStorage.setItem(STORE, JSON.stringify(hist.slice(-MAXHIST))); }catch(e){} }
   function findEntry(id){ if(!kb) return null; for(var i=0;i<kb.entries.length;i++){ if(kb.entries[i].id===id) return kb.entries[i]; } return null; }
 
   function addMsg(role,text,opts){
@@ -821,7 +833,7 @@ footer a:hover{color:var(--signal)}
       var res=await fetch(WORKER_URL+'/chat',{
         method:'POST', signal:ctrl.signal,
         headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({question:q, history:hist.slice(-4), prevIds:prevIds, sid:SID})
+        body:JSON.stringify({question:q, history:hist.slice(-HIST_SEND), prevIds:prevIds, sid:SID})
       });
       clearTimeout(to);
       if(!res.ok) return null;
@@ -854,17 +866,25 @@ footer a:hover{color:var(--signal)}
       var w=await askWorker(q);
       hideTyping();
       if(w&&w.ok&&w.answer){
-        var s0=(w.sources&&w.sources.length)?w.sources[0]:null;
-        var wchips=[srcChip(s0?s0.source:'site')];
-        var wlc=linkChipFor(s0?findEntry(s0.id):null); if(wlc) wchips.push(wlc);
-        addMsg('bot',w.answer,{chips:wchips});
-        prevIds=s0?[s0.id]:[];
-        hist.push({role:'bot',text:w.answer,ids:prevIds,llm:true,src:w.sources||[]});
+        if(w.queued){
+          /* Quota-exhausted queue reply: exchange is saved in the Conversations
+           * sheet for follow-up — offer the direct email route alongside. */
+          var qm=addMsg('bot',w.answer,{fallback:true});
+          qm.appendChild(mailBtn(q));
+          hist.push({role:'bot',text:w.answer,ids:[],llm:true,src:[]});
+        }else{
+          var s0=(w.sources&&w.sources.length)?w.sources[0]:null;
+          var wchips=[srcChip(s0?s0.source:'site')];
+          var wlc=linkChipFor(s0?findEntry(s0.id):null); if(wlc) wchips.push(wlc);
+          addMsg('bot',w.answer,{chips:wchips});
+          prevIds=s0?[s0.id]:[];
+          hist.push({role:'bot',text:w.answer,ids:prevIds,llm:true,src:w.sources||[]});
+        }
         saveState();
         busy=false; send.disabled=!input.value.trim(); return;
       }
       if(w&&w.error==='not_covered'){
-        renderFallback(q); hist.push({role:'bot',text:'fallback',ids:[]}); saveState(); prevIds=[];
+        renderFallback(q); hist.push({role:'bot',text:'fallback',ids:[]}); saveState();
         busy=false; send.disabled=!input.value.trim(); return;
       }
       if(w&&w.error==='clinical_scope'){
@@ -876,7 +896,7 @@ footer a:hover{color:var(--signal)}
     var out=R.retrieve(kb,q,prevIds);
     var top=out.results[0];
     if(top&&top.score>=R.TAU) answerEntry(top.entry,out.reused);
-    else { renderFallback(q); hist.push({role:'bot',text:'fallback',ids:[]}); saveState(); prevIds=[]; }
+    else { renderFallback(q); hist.push({role:'bot',text:'fallback',ids:[]}); saveState(); }
     busy=false; send.disabled=!input.value.trim();
   }
 
@@ -912,9 +932,16 @@ footer a:hover{color:var(--signal)}
   xBtn.addEventListener('click',close);
   form.addEventListener('submit',function(ev){ ev.preventDefault(); sendMsg(); });
   input.addEventListener('input',function(){ send.disabled=!input.value.trim(); });
+  /* New conversation button: wipe history and rotate the session id, so the
+   * Worker's sheet-based seeding starts a genuinely fresh conversation
+   * instead of resurrecting the one the visitor just cleared. */
   clearBtn.addEventListener('click',function(){
     hist=[]; prevIds=[];
-    try{ sessionStorage.removeItem(STORE); }catch(e){}
+    try{
+      localStorage.removeItem(STORE); sessionStorage.removeItem(STORE);
+      SID='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+      localStorage.setItem('ub_sid',SID);
+    }catch(e){}
     renderEmpty();
     input.focus();
   });

@@ -1,0 +1,509 @@
+{
+  "name": "UB — Conversation Memory",
+  "nodes": [
+    {
+      "id": "conv-webhook-sink",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ub-conv-sink-a0eab7fc",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "8be807b0-615c-4e99-8b92-d66cbc9f1e1d"
+    },
+    {
+      "id": "conv-verify-turn",
+      "name": "Verify Turn",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// ===== UB Conversation Memory sink: verify shared secret, shape the turn row =====\nconst SECRET = '30a2c32d98d5e618dfc06047339c814534b140bff0d179ca';\nconst FIELDS = [\"timestamp\", \"session_id\", \"question\", \"answer\", \"mode\", \"error_class\", \"lead_status\"];\nconst raw = $input.first().json;\nconst p = (raw && typeof raw.body === 'object' && raw.body !== null) ? raw.body : raw;\nconst hdr = (raw && raw.headers) || {};\nconst got = String(hdr['x-ub-lead-secret'] || hdr['X-UB-Lead-Secret'] || '');\nif (got !== SECRET) return [{ json: { ok: false, status: 401, error: 'bad_secret' } }];\nconst row = { ok: true, status: 200 };\nfor (const f of FIELDS) {\n  const v = p ? p[f] : null;\n  row[f] = (v === null || v === undefined) ? '' : String(v);\n}\nif (!row.timestamp) row.timestamp = new Date().toISOString();\nrow.question = row.question.slice(0, 1000);\nrow.answer = row.answer.slice(0, 2000);\nreturn [{ json: row }];\n"
+      }
+    },
+    {
+      "id": "conv-auth-turn",
+      "name": "Auth ok?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "conv-cond-1",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "conv-save-turn",
+      "name": "Save Turn",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        680,
+        -100
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1WvJ-019lC41C5X9757T3S2t2670tQx0855H547q8JEY",
+          "cachedResultName": "Unfold — Website Memory Sheet"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Conversations"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "value": {
+            "timestamp": "={{ $json.timestamp }}",
+            "session_id": "={{ $json.session_id }}",
+            "question": "={{ $json.question }}",
+            "answer": "={{ $json.answer }}",
+            "mode": "={{ $json.mode }}",
+            "error_class": "={{ $json.error_class }}",
+            "lead_status": "={{ $json.lead_status }}"
+          },
+          "schema": [
+            {
+              "id": "timestamp",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "timestamp",
+              "defaultMatch": false
+            },
+            {
+              "id": "session_id",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "session_id",
+              "defaultMatch": false
+            },
+            {
+              "id": "question",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "question",
+              "defaultMatch": false
+            },
+            {
+              "id": "answer",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "answer",
+              "defaultMatch": false
+            },
+            {
+              "id": "mode",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "mode",
+              "defaultMatch": false
+            },
+            {
+              "id": "error_class",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "error_class",
+              "defaultMatch": false
+            },
+            {
+              "id": "lead_status",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "lead_status",
+              "defaultMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "rLsU6O7cuirajuLu",
+          "name": "Google Drive account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "conv-reply-ok",
+      "name": "Reply OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        920,
+        -180
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true } }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "conv-storage-failed",
+      "name": "Storage failed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        920,
+        -20
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: 'storage_failed' } }}",
+        "options": {
+          "responseCode": 500
+        }
+      }
+    },
+    {
+      "id": "conv-reply-denied",
+      "name": "Reply Denied",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        680,
+        140
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: $json.error || 'denied' } }}",
+        "options": {
+          "responseCode": "={{ $json.status || 401 }}"
+        }
+      }
+    },
+    {
+      "id": "conv-webhook-get",
+      "name": "Webhook Getter",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        400
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "ub-conv-get-da46a9cc",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "c996d302-c4b1-4a91-a21c-d68c384db238"
+    },
+    {
+      "id": "conv-verify-get",
+      "name": "Verify Getter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        400
+      ],
+      "parameters": {
+        "jsCode": "// ===== UB Conversation Memory getter: verify secret + sid =====\nconst SECRET = '30a2c32d98d5e618dfc06047339c814534b140bff0d179ca';\nconst raw = $input.first().json;\nconst hdr = (raw && raw.headers) || {};\nconst got = String(hdr['x-ub-lead-secret'] || hdr['X-UB-Lead-Secret'] || '');\nconst q = (raw && raw.query) || {};\nconst sid = /^[A-Za-z0-9_-]{8,64}$/.test(String(q.sid || '')) ? String(q.sid) : '';\nif (got !== SECRET) return [{ json: { ok: false, status: 401, error: 'bad_secret' } }];\nif (!sid) return [{ json: { ok: false, status: 400, error: 'bad_sid' } }];\nreturn [{ json: { ok: true, status: 200, sid } }];\n"
+      }
+    },
+    {
+      "id": "conv-auth-get",
+      "name": "Auth ok (getter)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "conv-cond-2",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "conv-read-turns",
+      "name": "Read Turns",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        680,
+        320
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1WvJ-019lC41C5X9757T3S2t2670tQx0855H547q8JEY",
+          "cachedResultName": "Unfold — Website Memory Sheet"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Conversations"
+        },
+        "options": {
+          "dataLocationOnSheet": {
+            "rangeDefinition": "detectAutomatically",
+            "readRowsUntil": "firstEmptyRow",
+            "headerRow": true
+          }
+        }
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "rLsU6O7cuirajuLu",
+          "name": "Google Drive account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "conv-format-history",
+      "name": "Format History",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        320
+      ],
+      "parameters": {
+        "jsCode": "// Expand sheet rows for one sid into visitor/assistant message pairs.\n// Row order is positional: timestamp, session_id, question, answer, mode,\n// error_class, lead_status. Handles object rows (headerRow read), raw arrays\n// and {0:..} maps; skips the header row and any foreign sid.\nconst FIELDS = [\"timestamp\", \"session_id\", \"question\", \"answer\", \"mode\", \"error_class\", \"lead_status\"];\nconst sid = $('Verify Getter').first().json.sid;\nfunction rowToObj(r) {\n  if (!r || typeof r !== 'object') return null;\n  if (Array.isArray(r)) {\n    const o = {};\n    FIELDS.forEach((f, i) => { o[f] = r[i]; });\n    return o;\n  }\n  if (r.session_id !== undefined || r.question !== undefined) return r;\n  const keys = Object.keys(r);\n  if (keys.length && keys.every((k) => /^\\d+$/.test(k))) {\n    const o = {};\n    keys.sort((a, b) => Number(a) - Number(b)).forEach((k, i) => { o[FIELDS[i]] = r[k]; });\n    return o;\n  }\n  return null;\n}\nconst items = $input.all().map((i) => i.json);\nlet rawRows = [];\nfor (const it of items) {\n  if (it && Array.isArray(it.data)) rawRows = rawRows.concat(it.data.map(rowToObj));\n  else { const o = rowToObj(it); if (o) rawRows.push(o); }\n}\nconst mine = rawRows.filter((r) => String(r.session_id || '') === sid);\nmine.sort((a, b) => String(a.timestamp || '').localeCompare(String(b.timestamp || '')));\nconst history = [];\nfor (const r of mine) {\n  const q = String(r.question || '').trim();\n  const a = String(r.answer || '').trim();\n  if (q) history.push({ role: 'user', text: q.slice(0, 300) });\n  if (a) history.push({ role: 'bot', text: a.slice(0, 300) });\n}\nreturn [{ json: { history: history.slice(-24) } }];\n"
+      }
+    },
+    {
+      "id": "conv-reply-history",
+      "name": "Reply History",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1160,
+        320
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { history: $json.history || [] } }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "conv-reply-denied-get",
+      "name": "Reply Denied (getter)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        680,
+        540
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: $json.error || 'denied' } }}",
+        "options": {
+          "responseCode": "={{ $json.status || 401 }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify Turn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Turn": {
+      "main": [
+        [
+          {
+            "node": "Auth ok?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auth ok?": {
+      "main": [
+        [
+          {
+            "node": "Save Turn",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply Denied",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Turn": {
+      "main": [
+        [
+          {
+            "node": "Reply OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Storage failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Getter": {
+      "main": [
+        [
+          {
+            "node": "Verify Getter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Getter": {
+      "main": [
+        [
+          {
+            "node": "Auth ok (getter)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auth ok (getter)?": {
+      "main": [
+        [
+          {
+            "node": "Read Turns",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply Denied (getter)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Turns": {
+      "main": [
+        [
+          {
+            "node": "Format History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format History": {
+      "main": [
+        [
+          {
+            "node": "Reply History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "notes": "Sheets-only conversation memory for unfoldbiochem-chat. Sink: worker logConv() POSTs {timestamp, session_id, question, answer, mode, error_class, lead_status}. Getter: worker seedHistory() GETs ?sid= -> {history:[{role,text}]}. Shared secret = lead sink secret. Tab: Conversations (header row: timestamp, session_id, question, answer, mode, error_class, lead_status). Activate via the UI Active toggle (API activation does not register webhooks on this instance)."
+}

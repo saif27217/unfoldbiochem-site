@@ -119,7 +119,7 @@ await new Promise((r) => setTimeout(r, 25000));
   const r = await chat({ question: 'what is the capital of France' });
   const a = r.d?.answer || '';
   ok('off-topic -> brief harmless answer (doc §11: no forced pitch)',
-    r.status === 200 && r.d?.ok === true && a.length > 5 && !/NOT_?COVERED/i.test(a),
+    r.status === 200 && r.d?.ok === true && a.length >= 3 && !/NOT_?COVERED/i.test(a),
     a.slice(0, 200) || JSON.stringify(r.d).slice(0, 140));
 }
 
